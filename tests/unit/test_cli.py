@@ -14,10 +14,10 @@ from click.testing import CliRunner
 
 from terrafinops.cli.main import cli
 
-
 # ──────────────────────────────────────────────────────────────────────────── #
 # Fixtures                                                                      #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 @pytest.fixture
 def runner():
@@ -53,6 +53,7 @@ def empty_tf_dir(tmp_path):
 # Top-level CLI group                                                           #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestCliGroup:
     def test_help_exits_zero(self, runner):
         result = runner.invoke(cli, ["--help"])
@@ -78,6 +79,7 @@ class TestCliGroup:
 # analyze command                                                               #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestAnalyzeCommand:
     def test_help_exits_zero(self, runner):
         result = runner.invoke(cli, ["analyze", "--help"])
@@ -98,13 +100,17 @@ class TestAnalyzeCommand:
         assert result.exit_code in (0, 2, 3)
 
     def test_analyze_table_format_shows_cost_summary(self, runner, tf_dir):
-        result = runner.invoke(cli, ["analyze", "--path", str(tf_dir), "--format", "table"])
+        result = runner.invoke(
+            cli, ["analyze", "--path", str(tf_dir), "--format", "table"]
+        )
         assert result.exit_code in (0, 2, 3)
         # Cost Estimate section should appear in table output
         assert "Cost" in result.output or "cost" in result.output.lower()
 
     def test_analyze_json_format_produces_valid_json(self, runner, tf_dir):
-        result = runner.invoke(cli, ["analyze", "--path", str(tf_dir), "--format", "json"])
+        result = runner.invoke(
+            cli, ["analyze", "--path", str(tf_dir), "--format", "json"]
+        )
         assert result.exit_code in (0, 2, 3)
         # The JSON should be parseable
         parsed = json.loads(result.output)
@@ -155,6 +161,7 @@ class TestAnalyzeCommand:
 # check command                                                                 #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestCheckCommand:
     def test_help_exits_zero(self, runner):
         result = runner.invoke(cli, ["check", "--help"])
@@ -177,6 +184,7 @@ class TestCheckCommand:
 # ──────────────────────────────────────────────────────────────────────────── #
 # simulate command                                                              #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestSimulateCommand:
     def test_help_exits_zero(self, runner):

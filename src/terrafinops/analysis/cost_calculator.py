@@ -16,7 +16,7 @@ from typing import Any
 import structlog
 
 from terrafinops.core.parser import TerraformPlan, TerraformResource
-from terrafinops.core.resource_mapper import AWSResourceMapper, ResourceCategory
+from terrafinops.core.resource_mapper import AWSResourceMapper
 
 logger = structlog.get_logger(__name__)
 
@@ -25,101 +25,162 @@ HOURS_PER_MONTH = 730.0  # 365 * 24 / 12
 # ── EC2 On-Demand Pricing (us-east-1, Linux) ─────────────────────────────────
 EC2_PRICING: dict[str, float] = {
     # T3 (Burstable General Purpose)
-    "t3.nano": 0.0052, "t3.micro": 0.0104, "t3.small": 0.0208,
-    "t3.medium": 0.0416, "t3.large": 0.0832, "t3.xlarge": 0.1664,
+    "t3.nano": 0.0052,
+    "t3.micro": 0.0104,
+    "t3.small": 0.0208,
+    "t3.medium": 0.0416,
+    "t3.large": 0.0832,
+    "t3.xlarge": 0.1664,
     "t3.2xlarge": 0.3328,
     # T3a (AMD)
-    "t3a.nano": 0.0047, "t3a.micro": 0.0094, "t3a.small": 0.0188,
-    "t3a.medium": 0.0376, "t3a.large": 0.0752, "t3a.xlarge": 0.1504,
+    "t3a.nano": 0.0047,
+    "t3a.micro": 0.0094,
+    "t3a.small": 0.0188,
+    "t3a.medium": 0.0376,
+    "t3a.large": 0.0752,
+    "t3a.xlarge": 0.1504,
     "t3a.2xlarge": 0.3008,
     # T4g (Graviton)
-    "t4g.nano": 0.0042, "t4g.micro": 0.0084, "t4g.small": 0.0168,
-    "t4g.medium": 0.0336, "t4g.large": 0.0672, "t4g.xlarge": 0.1344,
+    "t4g.nano": 0.0042,
+    "t4g.micro": 0.0084,
+    "t4g.small": 0.0168,
+    "t4g.medium": 0.0336,
+    "t4g.large": 0.0672,
+    "t4g.xlarge": 0.1344,
     "t4g.2xlarge": 0.2688,
     # M5 (General Purpose)
-    "m5.large": 0.096, "m5.xlarge": 0.192, "m5.2xlarge": 0.384,
-    "m5.4xlarge": 0.768, "m5.8xlarge": 1.536, "m5.12xlarge": 2.304,
-    "m5.16xlarge": 3.072, "m5.24xlarge": 4.608,
+    "m5.large": 0.096,
+    "m5.xlarge": 0.192,
+    "m5.2xlarge": 0.384,
+    "m5.4xlarge": 0.768,
+    "m5.8xlarge": 1.536,
+    "m5.12xlarge": 2.304,
+    "m5.16xlarge": 3.072,
+    "m5.24xlarge": 4.608,
     # M6i (Intel, General Purpose)
-    "m6i.large": 0.096, "m6i.xlarge": 0.192, "m6i.2xlarge": 0.384,
-    "m6i.4xlarge": 0.768, "m6i.8xlarge": 1.536, "m6i.12xlarge": 2.304,
+    "m6i.large": 0.096,
+    "m6i.xlarge": 0.192,
+    "m6i.2xlarge": 0.384,
+    "m6i.4xlarge": 0.768,
+    "m6i.8xlarge": 1.536,
+    "m6i.12xlarge": 2.304,
     # M6g (Graviton)
-    "m6g.large": 0.077, "m6g.xlarge": 0.154, "m6g.2xlarge": 0.308,
-    "m6g.4xlarge": 0.616, "m6g.8xlarge": 1.232,
+    "m6g.large": 0.077,
+    "m6g.xlarge": 0.154,
+    "m6g.2xlarge": 0.308,
+    "m6g.4xlarge": 0.616,
+    "m6g.8xlarge": 1.232,
     # C5 (Compute Optimized)
-    "c5.large": 0.085, "c5.xlarge": 0.17, "c5.2xlarge": 0.34,
-    "c5.4xlarge": 0.68, "c5.9xlarge": 1.53, "c5.18xlarge": 3.06,
+    "c5.large": 0.085,
+    "c5.xlarge": 0.17,
+    "c5.2xlarge": 0.34,
+    "c5.4xlarge": 0.68,
+    "c5.9xlarge": 1.53,
+    "c5.18xlarge": 3.06,
     # C6i (Intel, Compute Optimized)
-    "c6i.large": 0.085, "c6i.xlarge": 0.17, "c6i.2xlarge": 0.34,
-    "c6i.4xlarge": 0.68, "c6i.8xlarge": 1.36,
+    "c6i.large": 0.085,
+    "c6i.xlarge": 0.17,
+    "c6i.2xlarge": 0.34,
+    "c6i.4xlarge": 0.68,
+    "c6i.8xlarge": 1.36,
     # C6g (Graviton, Compute Optimized)
-    "c6g.large": 0.068, "c6g.xlarge": 0.136, "c6g.2xlarge": 0.272,
-    "c6g.4xlarge": 0.544, "c6g.8xlarge": 1.088,
+    "c6g.large": 0.068,
+    "c6g.xlarge": 0.136,
+    "c6g.2xlarge": 0.272,
+    "c6g.4xlarge": 0.544,
+    "c6g.8xlarge": 1.088,
     # R5 (Memory Optimized)
-    "r5.large": 0.126, "r5.xlarge": 0.252, "r5.2xlarge": 0.504,
-    "r5.4xlarge": 1.008, "r5.8xlarge": 2.016, "r5.12xlarge": 3.024,
+    "r5.large": 0.126,
+    "r5.xlarge": 0.252,
+    "r5.2xlarge": 0.504,
+    "r5.4xlarge": 1.008,
+    "r5.8xlarge": 2.016,
+    "r5.12xlarge": 3.024,
     # R6i (Intel, Memory Optimized)
-    "r6i.large": 0.126, "r6i.xlarge": 0.252, "r6i.2xlarge": 0.504,
+    "r6i.large": 0.126,
+    "r6i.xlarge": 0.252,
+    "r6i.2xlarge": 0.504,
     "r6i.4xlarge": 1.008,
     # R6g (Graviton, Memory Optimized)
-    "r6g.large": 0.1008, "r6g.xlarge": 0.2016, "r6g.2xlarge": 0.4032,
+    "r6g.large": 0.1008,
+    "r6g.xlarge": 0.2016,
+    "r6g.2xlarge": 0.4032,
     "r6g.4xlarge": 0.8064,
     # GPU
-    "g4dn.xlarge": 0.526, "g4dn.2xlarge": 0.752, "g4dn.4xlarge": 1.204,
-    "g4dn.8xlarge": 2.264, "g4dn.12xlarge": 3.912, "g4dn.16xlarge": 4.528,
-    "p3.2xlarge": 3.06, "p3.8xlarge": 12.24, "p3.16xlarge": 24.48,
+    "g4dn.xlarge": 0.526,
+    "g4dn.2xlarge": 0.752,
+    "g4dn.4xlarge": 1.204,
+    "g4dn.8xlarge": 2.264,
+    "g4dn.12xlarge": 3.912,
+    "g4dn.16xlarge": 4.528,
+    "p3.2xlarge": 3.06,
+    "p3.8xlarge": 12.24,
+    "p3.16xlarge": 24.48,
     "p4d.24xlarge": 32.77,
 }
 
 # ── RDS Pricing (us-east-1, per hour) ────────────────────────────────────────
 RDS_PRICING: dict[str, dict[str, float]] = {
-    "db.t3.micro":    {"single": 0.017,  "multi_az": 0.034},
-    "db.t3.small":    {"single": 0.034,  "multi_az": 0.068},
-    "db.t3.medium":   {"single": 0.068,  "multi_az": 0.136},
-    "db.t3.large":    {"single": 0.136,  "multi_az": 0.272},
-    "db.t3.xlarge":   {"single": 0.272,  "multi_az": 0.544},
-    "db.t3.2xlarge":  {"single": 0.544,  "multi_az": 1.088},
-    "db.t4g.micro":   {"single": 0.016,  "multi_az": 0.032},
-    "db.t4g.small":   {"single": 0.032,  "multi_az": 0.064},
-    "db.t4g.medium":  {"single": 0.065,  "multi_az": 0.130},
-    "db.m5.large":    {"single": 0.171,  "multi_az": 0.342},
-    "db.m5.xlarge":   {"single": 0.342,  "multi_az": 0.684},
-    "db.m5.2xlarge":  {"single": 0.684,  "multi_az": 1.368},
-    "db.m5.4xlarge":  {"single": 1.368,  "multi_az": 2.736},
-    "db.m5.8xlarge":  {"single": 2.736,  "multi_az": 5.472},
-    "db.m6g.large":   {"single": 0.152,  "multi_az": 0.304},
-    "db.m6g.xlarge":  {"single": 0.304,  "multi_az": 0.608},
-    "db.m6g.2xlarge": {"single": 0.608,  "multi_az": 1.216},
-    "db.r5.large":    {"single": 0.240,  "multi_az": 0.480},
-    "db.r5.xlarge":   {"single": 0.480,  "multi_az": 0.960},
-    "db.r5.2xlarge":  {"single": 0.960,  "multi_az": 1.920},
-    "db.r5.4xlarge":  {"single": 1.920,  "multi_az": 3.840},
-    "db.r6g.large":   {"single": 0.192,  "multi_az": 0.384},
-    "db.r6g.xlarge":  {"single": 0.384,  "multi_az": 0.768},
-    "db.r6g.2xlarge": {"single": 0.768,  "multi_az": 1.536},
+    "db.t3.micro": {"single": 0.017, "multi_az": 0.034},
+    "db.t3.small": {"single": 0.034, "multi_az": 0.068},
+    "db.t3.medium": {"single": 0.068, "multi_az": 0.136},
+    "db.t3.large": {"single": 0.136, "multi_az": 0.272},
+    "db.t3.xlarge": {"single": 0.272, "multi_az": 0.544},
+    "db.t3.2xlarge": {"single": 0.544, "multi_az": 1.088},
+    "db.t4g.micro": {"single": 0.016, "multi_az": 0.032},
+    "db.t4g.small": {"single": 0.032, "multi_az": 0.064},
+    "db.t4g.medium": {"single": 0.065, "multi_az": 0.130},
+    "db.m5.large": {"single": 0.171, "multi_az": 0.342},
+    "db.m5.xlarge": {"single": 0.342, "multi_az": 0.684},
+    "db.m5.2xlarge": {"single": 0.684, "multi_az": 1.368},
+    "db.m5.4xlarge": {"single": 1.368, "multi_az": 2.736},
+    "db.m5.8xlarge": {"single": 2.736, "multi_az": 5.472},
+    "db.m6g.large": {"single": 0.152, "multi_az": 0.304},
+    "db.m6g.xlarge": {"single": 0.304, "multi_az": 0.608},
+    "db.m6g.2xlarge": {"single": 0.608, "multi_az": 1.216},
+    "db.r5.large": {"single": 0.240, "multi_az": 0.480},
+    "db.r5.xlarge": {"single": 0.480, "multi_az": 0.960},
+    "db.r5.2xlarge": {"single": 0.960, "multi_az": 1.920},
+    "db.r5.4xlarge": {"single": 1.920, "multi_az": 3.840},
+    "db.r6g.large": {"single": 0.192, "multi_az": 0.384},
+    "db.r6g.xlarge": {"single": 0.384, "multi_az": 0.768},
+    "db.r6g.2xlarge": {"single": 0.768, "multi_az": 1.536},
 }
 
 # ── ElastiCache (Redis/Memcached) Pricing ─────────────────────────────────────
 ELASTICACHE_PRICING: dict[str, float] = {
-    "cache.t3.micro": 0.017, "cache.t3.small": 0.034, "cache.t3.medium": 0.068,
-    "cache.t4g.micro": 0.016, "cache.t4g.small": 0.032, "cache.t4g.medium": 0.065,
-    "cache.m5.large": 0.156, "cache.m5.xlarge": 0.312, "cache.m5.2xlarge": 0.624,
-    "cache.r5.large": 0.166, "cache.r5.xlarge": 0.332, "cache.r5.2xlarge": 0.664,
-    "cache.r6g.large": 0.149, "cache.r6g.xlarge": 0.298, "cache.r6g.2xlarge": 0.596,
+    "cache.t3.micro": 0.017,
+    "cache.t3.small": 0.034,
+    "cache.t3.medium": 0.068,
+    "cache.t4g.micro": 0.016,
+    "cache.t4g.small": 0.032,
+    "cache.t4g.medium": 0.065,
+    "cache.m5.large": 0.156,
+    "cache.m5.xlarge": 0.312,
+    "cache.m5.2xlarge": 0.624,
+    "cache.r5.large": 0.166,
+    "cache.r5.xlarge": 0.332,
+    "cache.r5.2xlarge": 0.664,
+    "cache.r6g.large": 0.149,
+    "cache.r6g.xlarge": 0.298,
+    "cache.r6g.2xlarge": 0.596,
 }
 
 # ── Storage Pricing ───────────────────────────────────────────────────────────
 S3_PRICING = {
-    "storage_gb_month": 0.023,        # First 50 TB
+    "storage_gb_month": 0.023,  # First 50 TB
     "put_per_1000": 0.005,
     "get_per_1000": 0.0004,
-    "transfer_out_gb": 0.09,          # First 10TB to internet
+    "transfer_out_gb": 0.09,  # First 10TB to internet
 }
 
-EBS_PRICING: dict[str, float] = {    # per GB-month
-    "gp2": 0.10, "gp3": 0.08,
-    "io1": 0.125, "io2": 0.125,
-    "st1": 0.045, "sc1": 0.025,
+EBS_PRICING: dict[str, float] = {  # per GB-month
+    "gp2": 0.10,
+    "gp3": 0.08,
+    "io1": 0.125,
+    "io2": 0.125,
+    "st1": 0.045,
+    "sc1": 0.025,
     "standard": 0.05,
 }
 
@@ -128,8 +189,8 @@ LB_PRICING = {
     "alb_per_hour": 0.0225,
     "nlb_per_hour": 0.0225,
     "clb_per_hour": 0.025,
-    "lcu_per_hour": 0.008,       # ALB LCU
-    "nlcu_per_hour": 0.006,      # NLB LCU
+    "lcu_per_hour": 0.008,  # ALB LCU
+    "nlcu_per_hour": 0.006,  # NLB LCU
 }
 
 NAT_GATEWAY_PRICING = {
@@ -138,7 +199,7 @@ NAT_GATEWAY_PRICING = {
 }
 
 # ── EKS ──────────────────────────────────────────────────────────────────────
-EKS_CLUSTER_PER_HOUR = 0.10   # $0.10/hr per cluster
+EKS_CLUSTER_PER_HOUR = 0.10  # $0.10/hr per cluster
 
 # ── Lambda ───────────────────────────────────────────────────────────────────
 LAMBDA_PRICING = {
@@ -309,11 +370,17 @@ class CostCalculator:
         total = monthly + ebs_monthly
         assumptions = [f"On-demand pricing, {self.region}"]
         if str(instance_type) not in EC2_PRICING:
-            assumptions.append(f"⚠️ Instance type '{instance_type}' not in price table, using m5.large default")
+            assumptions.append(
+                f"⚠️ Instance type '{instance_type}' not in price table, using m5.large default"
+            )
 
         return self._make_cost(
-            resource, total,
-            components={"compute": round(monthly, 4), "ebs_root": round(ebs_monthly, 4)},
+            resource,
+            total,
+            components={
+                "compute": round(monthly, 4),
+                "ebs_root": round(ebs_monthly, 4),
+            },
             assumptions=assumptions,
             confidence="high" if str(instance_type) in EC2_PRICING else "low",
         )
@@ -327,7 +394,9 @@ class CostCalculator:
         if isinstance(multi_az, list):
             multi_az = multi_az[0] if multi_az else False
 
-        pricing = RDS_PRICING.get(str(instance_class), {"single": 0.171, "multi_az": 0.342})
+        pricing = RDS_PRICING.get(
+            str(instance_class), {"single": 0.171, "multi_az": 0.342}
+        )
         az_key = "multi_az" if multi_az else "single"
         hourly = pricing[az_key]
         compute_monthly = hourly * HOURS_PER_MONTH
@@ -345,7 +414,8 @@ class CostCalculator:
 
         total = compute_monthly + storage_monthly
         return self._make_cost(
-            resource, total,
+            resource,
+            total,
             components={
                 "compute": round(compute_monthly, 4),
                 "storage": round(storage_monthly, 4),
@@ -362,19 +432,25 @@ class CostCalculator:
         if isinstance(instance_class, list):
             instance_class = instance_class[0] if instance_class else "db.r5.large"
 
-        pricing = RDS_PRICING.get(str(instance_class), {"single": 0.240, "multi_az": 0.480})
+        pricing = RDS_PRICING.get(
+            str(instance_class), {"single": 0.240, "multi_az": 0.480}
+        )
         hourly = pricing["single"]
         monthly = hourly * HOURS_PER_MONTH
         return self._make_cost(
-            resource, monthly,
-            assumptions=["Aurora instance pricing (storage billed separately via cluster)"],
+            resource,
+            monthly,
+            assumptions=[
+                "Aurora instance pricing (storage billed separately via cluster)"
+            ],
         )
 
     def _cost_s3(self, resource: TerraformResource) -> ResourceCost | None:
         # S3 cost depends entirely on usage — estimate as near-zero for static resource
         # Note to users about variable costs
         return self._make_cost(
-            resource, 0.50,   # Minimum S3 cost estimate
+            resource,
+            0.50,  # Minimum S3 cost estimate
             components={"storage_estimate": 0.50},
             assumptions=[
                 "⚠️ ESTIMATION: S3 costs are usage-based. Estimate assumes ~22GB storage.",
@@ -392,13 +468,24 @@ class CostCalculator:
         avg_duration_sec = timeout_sec * 0.3
         gb_seconds = (memory_mb / 1024) * avg_duration_sec * estimated_requests
 
-        compute_cost = max(0, gb_seconds - LAMBDA_PRICING["free_tier_gb_seconds"]) * LAMBDA_PRICING["per_gb_second"]
-        request_cost = max(0, estimated_requests - LAMBDA_PRICING["free_tier_requests"]) / 1_000_000 * LAMBDA_PRICING["per_million_requests"]
+        compute_cost = (
+            max(0, gb_seconds - LAMBDA_PRICING["free_tier_gb_seconds"])
+            * LAMBDA_PRICING["per_gb_second"]
+        )
+        request_cost = (
+            max(0, estimated_requests - LAMBDA_PRICING["free_tier_requests"])
+            / 1_000_000
+            * LAMBDA_PRICING["per_million_requests"]
+        )
         total = compute_cost + request_cost
 
         return self._make_cost(
-            resource, total,
-            components={"compute": round(compute_cost, 4), "requests": round(request_cost, 4)},
+            resource,
+            total,
+            components={
+                "compute": round(compute_cost, 4),
+                "requests": round(request_cost, 4),
+            },
             assumptions=[
                 f"⚠️ ESTIMATION: Assumes 1M requests/month, {memory_mb}MB, ~{avg_duration_sec:.1f}s avg duration.",
                 "Actual cost depends on real invocation patterns.",
@@ -422,8 +509,12 @@ class CostCalculator:
         total = monthly_fixed + monthly_lcu
 
         return self._make_cost(
-            resource, total,
-            components={"fixed": round(monthly_fixed, 4), "lcu_estimate": round(monthly_lcu, 4)},
+            resource,
+            total,
+            components={
+                "fixed": round(monthly_fixed, 4),
+                "lcu_estimate": round(monthly_lcu, 4),
+            },
             assumptions=["⚠️ ESTIMATION: LCU cost assumes 5 LCUs (traffic-dependent)"],
         )
 
@@ -445,8 +536,12 @@ class CostCalculator:
         total = compute_monthly + data_monthly
 
         return self._make_cost(
-            resource, total,
-            components={"hourly": round(compute_monthly, 4), "data_processing": round(data_monthly, 4)},
+            resource,
+            total,
+            components={
+                "hourly": round(compute_monthly, 4),
+                "data_processing": round(data_monthly, 4),
+            },
             assumptions=["⚠️ ESTIMATION: Data processing assumes 100GB/month."],
         )
 
@@ -460,8 +555,12 @@ class CostCalculator:
         monthly = hourly * HOURS_PER_MONTH * num_nodes
 
         return self._make_cost(
-            resource, monthly,
-            components={"nodes": num_nodes, "per_node_monthly": round(hourly * HOURS_PER_MONTH, 4)},
+            resource,
+            monthly,
+            components={
+                "nodes": num_nodes,
+                "per_node_monthly": round(hourly * HOURS_PER_MONTH, 4),
+            },
             assumptions=[f"{num_nodes} node(s) of {node_type}"],
             confidence="high" if str(node_type) in ELASTICACHE_PRICING else "low",
         )
@@ -475,7 +574,11 @@ class CostCalculator:
         hourly = ELASTICACHE_PRICING.get(str(node_type), 0.149)
         monthly = hourly * HOURS_PER_MONTH * num_clusters
 
-        return self._make_cost(resource, monthly, assumptions=[f"Redis replication group, {num_clusters} shards"])
+        return self._make_cost(
+            resource,
+            monthly,
+            assumptions=[f"Redis replication group, {num_clusters} shards"],
+        )
 
     def _cost_ebs(self, resource: TerraformResource) -> ResourceCost | None:
         size = self._safe_int(resource.get("size", 20), 20)
@@ -490,7 +593,8 @@ class CostCalculator:
             iops_monthly = iops * 0.065  # $0.065 per provisioned IOPS/month
 
         return self._make_cost(
-            resource, monthly + iops_monthly,
+            resource,
+            monthly + iops_monthly,
             components={"storage": round(monthly, 4), "iops": round(iops_monthly, 4)},
             assumptions=[f"{size}GB {volume_type} volume"],
         )
@@ -498,8 +602,11 @@ class CostCalculator:
     def _cost_eks_cluster(self, resource: TerraformResource) -> ResourceCost | None:
         monthly = EKS_CLUSTER_PER_HOUR * HOURS_PER_MONTH
         return self._make_cost(
-            resource, monthly,
-            assumptions=["EKS control plane only. Worker nodes (EC2/Fargate) billed separately."],
+            resource,
+            monthly,
+            assumptions=[
+                "EKS control plane only. Worker nodes (EC2/Fargate) billed separately."
+            ],
             confidence="high",
         )
 
@@ -530,7 +637,8 @@ class CostCalculator:
         monthly = hourly * HOURS_PER_MONTH * count
 
         return self._make_cost(
-            resource, monthly,
+            resource,
+            monthly,
             assumptions=[
                 f"⚠️ ESTIMATION: Based on {count} x {instance_type} at desired/min capacity.",
                 "Actual ASG capacity varies with scaling policies.",

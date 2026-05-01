@@ -26,7 +26,6 @@ def get_aws_pricing(
     """
     try:
         import boto3
-        from botocore.exceptions import ClientError, NoCredentialsError
 
         client = boto3.client("pricing", region_name="us-east-1")
 
@@ -148,7 +147,6 @@ def check_aws_credentials() -> bool:
     """Check if AWS credentials are configured and valid."""
     try:
         import boto3
-        from botocore.exceptions import ClientError, NoCredentialsError
 
         sts = boto3.client("sts")
         sts.get_caller_identity()
@@ -161,6 +159,7 @@ def get_account_id() -> str | None:
     """Get the current AWS account ID."""
     try:
         import boto3
+
         sts = boto3.client("sts")
         return sts.get_caller_identity()["Account"]
     except Exception:

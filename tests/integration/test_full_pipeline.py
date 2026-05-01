@@ -7,8 +7,6 @@ No real AWS credentials required — all AWS calls are either absent or mocked.
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -72,7 +70,9 @@ TERRAFORM_STATE_V4 = {
             "type": "aws_instance",
             "name": "web",
             "provider": 'provider["registry.terraform.io/hashicorp/aws"]',
-            "instances": [{"attributes": {"id": "i-0abc123", "instance_type": "t3.large"}}],
+            "instances": [
+                {"attributes": {"id": "i-0abc123", "instance_type": "t3.large"}}
+            ],
         },
         {
             "mode": "managed",
@@ -88,6 +88,7 @@ TERRAFORM_STATE_V4 = {
 @pytest.fixture(scope="module")
 def api_client():
     from terrafinops.api.server import app
+
     return TestClient(app)
 
 
@@ -115,6 +116,7 @@ def state_file(tmp_path_factory):
 # Pipeline unit tests (internal components, no API/CLI)
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 class TestCorePipeline:
     def test_parse_to_cost_pipeline(self, tf_dir):
         from terrafinops.analysis.cost_calculator import CostCalculator
@@ -125,14 +127,18 @@ class TestCorePipeline:
 
         estimate = CostCalculator().calculate(plan)
         assert estimate.total_monthly_usd > 0
-        assert estimate.total_annual_usd == pytest.approx(estimate.total_monthly_usd * 12, rel=0.01)
+        assert estimate.total_annual_usd == pytest.approx(
+            estimate.total_monthly_usd * 12, rel=0.01
+        )
 
     def test_parse_to_risk_pipeline(self, tf_dir):
         from terrafinops.analysis.risk_detector import RiskDetector
         from terrafinops.core.parser import TerraformParser
 
         plan = TerraformParser().parse_directory(tf_dir)
-        risk_report = RiskDetector(required_tags={"Environment", "Project", "Owner"}).analyze(plan)
+        risk_report = RiskDetector(
+            required_tags={"Environment", "Project", "Owner"}
+        ).analyze(plan)
 
         assert hasattr(risk_report, "findings")
         assert isinstance(risk_report.findings, list)
@@ -221,6 +227,7 @@ class TestCorePipeline:
 # ─────────────────────────────────────────────────────────────────────────────
 # API integration tests
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 class TestApiIntegration:
     def test_health_endpoint(self, api_client):
@@ -311,17 +318,23 @@ resource "aws_instance" "bare" {
 """
         resp = api_client.post(
             "/analyze",
-            json={"terraform_hcl": no_tags_hcl, "required_tags": ["Environment", "Project"]},
+            json={
+                "terraform_hcl": no_tags_hcl,
+                "required_tags": ["Environment", "Project"],
+            },
         )
         assert resp.status_code == 200
         data = resp.json()
         # With missing tags, risk findings should include tag violations
-        assert data["risk_findings_count"] >= 0  # may or may not fire depending on rules
+        assert (
+            data["risk_findings_count"] >= 0
+        )  # may or may not fire depending on rules
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CLI integration tests
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 class TestCliIntegration:
     def test_cli_analyze_full_dir(self, cli_runner, tf_dir):
@@ -334,7 +347,9 @@ class TestCliIntegration:
     def test_cli_analyze_json_format(self, cli_runner, tf_dir):
         from terrafinops.cli.main import cli
 
-        result = cli_runner.invoke(cli, ["analyze", "--path", str(tf_dir), "--format", "json"])
+        result = cli_runner.invoke(
+            cli, ["analyze", "--path", str(tf_dir), "--format", "json"]
+        )
         assert result.exit_code in (0, 2, 3)
         # stdout should contain valid JSON
         try:
@@ -352,7 +367,9 @@ class TestCliIntegration:
     def test_cli_analyze_no_policy(self, cli_runner, tf_dir):
         from terrafinops.cli.main import cli
 
-        result = cli_runner.invoke(cli, ["analyze", "--path", str(tf_dir), "--no-policy"])
+        result = cli_runner.invoke(
+            cli, ["analyze", "--path", str(tf_dir), "--no-policy"]
+        )
         # Without policy check, exit code should not be 3
         assert result.exit_code in (0, 2)
 

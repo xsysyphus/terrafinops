@@ -48,8 +48,8 @@ class ClassificationResult:
     """ML classification output for a single resource."""
 
     resource_id: str
-    label: str                          # overprovisioned | well-sized | underprovisioned | cost-risk
-    confidence: float                   # 0.0-1.0
+    label: str  # overprovisioned | well-sized | underprovisioned | cost-risk
+    confidence: float  # 0.0-1.0
     explanation: str
     feature_importances: dict[str, float] = field(default_factory=dict)
 
@@ -60,8 +60,8 @@ class AnomalyResult:
 
     resource_id: str
     is_anomaly: bool
-    anomaly_score: float                # Higher = more anomalous (0.0-1.0)
-    estimated_waste_usd: float = 0.0   # Estimated monthly waste if anomaly
+    anomaly_score: float  # Higher = more anomalous (0.0-1.0)
+    estimated_waste_usd: float = 0.0  # Estimated monthly waste if anomaly
 
 
 def _make_synthetic_training_data(
@@ -78,90 +78,106 @@ def _make_synthetic_training_data(
 
     for _ in range(n_samples // 4):
         # overprovisioned: large instance, missing tags, no monitoring
-        X.append([
-            rng.uniform(0.65, 1.0),  # large instance
-            rng.uniform(0.3, 0.8),   # mid-high cost family
-            0.0,                     # missing required tags
-            rng.uniform(0.0, 0.5),   # partial tags
-            rng.choice([0.0, 1.0]),  # any env
-            0.0,                     # monitoring off
-            rng.choice([0.0, 1.0]),  # encrypted or not
-            0.0,                     # not public
-            rng.choice([0.0, 1.0]),  # deletion protection varied
-            1.0,                     # backup on
-            0.0,                     # no lifecycle
-            rng.choice([0.0, 1.0]),  # multi-az
-            rng.uniform(1.0, 3.0),   # moderate ASG ratio
-            rng.uniform(0.0, 0.3),   # small scale
-            0.0,                     # no Lambda memory
-            0.0, 0.0, 0.0,          # no Lambda features
-        ])
+        X.append(
+            [
+                rng.uniform(0.65, 1.0),  # large instance
+                rng.uniform(0.3, 0.8),  # mid-high cost family
+                0.0,  # missing required tags
+                rng.uniform(0.0, 0.5),  # partial tags
+                rng.choice([0.0, 1.0]),  # any env
+                0.0,  # monitoring off
+                rng.choice([0.0, 1.0]),  # encrypted or not
+                0.0,  # not public
+                rng.choice([0.0, 1.0]),  # deletion protection varied
+                1.0,  # backup on
+                0.0,  # no lifecycle
+                rng.choice([0.0, 1.0]),  # multi-az
+                rng.uniform(1.0, 3.0),  # moderate ASG ratio
+                rng.uniform(0.0, 0.3),  # small scale
+                0.0,  # no Lambda memory
+                0.0,
+                0.0,
+                0.0,  # no Lambda features
+            ]
+        )
         y.append("overprovisioned")
 
     for _ in range(n_samples // 4):
         # well-sized: appropriate instance, all tags, monitoring on
-        X.append([
-            rng.uniform(0.1, 0.45),  # small-medium instance
-            rng.uniform(0.1, 0.5),   # budget-friendly family
-            1.0,                     # all required tags
-            1.0,                     # complete tagging
-            rng.choice([0.0, 1.0]),  # any env
-            1.0,                     # monitoring on
-            1.0,                     # encrypted
-            0.0,                     # not public
-            1.0,                     # deletion protection
-            1.0,                     # backup on
-            1.0,                     # lifecycle policy
-            rng.choice([0.0, 1.0]),  # multi-az
-            rng.uniform(1.5, 4.0),   # reasonable ASG ratio
-            rng.uniform(0.0, 0.15),  # controlled scale
-            0.0, 0.0, 0.0, 0.0,
-        ])
+        X.append(
+            [
+                rng.uniform(0.1, 0.45),  # small-medium instance
+                rng.uniform(0.1, 0.5),  # budget-friendly family
+                1.0,  # all required tags
+                1.0,  # complete tagging
+                rng.choice([0.0, 1.0]),  # any env
+                1.0,  # monitoring on
+                1.0,  # encrypted
+                0.0,  # not public
+                1.0,  # deletion protection
+                1.0,  # backup on
+                1.0,  # lifecycle policy
+                rng.choice([0.0, 1.0]),  # multi-az
+                rng.uniform(1.5, 4.0),  # reasonable ASG ratio
+                rng.uniform(0.0, 0.15),  # controlled scale
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            ]
+        )
         y.append("well-sized")
 
     for _ in range(n_samples // 4):
         # underprovisioned: tiny instances, min_size 0, no autoscaling buffer
-        X.append([
-            rng.uniform(0.0, 0.15),  # nano/micro instance
-            rng.uniform(0.0, 0.2),   # cheapest families
-            rng.choice([0.0, 1.0]),  # tags varied
-            rng.uniform(0.0, 1.0),   # tags varied
-            1.0,                     # likely production
-            rng.choice([0.0, 1.0]),  # monitoring varied
-            rng.choice([0.0, 1.0]),
-            0.0,
-            0.0,                     # no deletion protection
-            rng.choice([0.0, 1.0]),
-            0.0,
-            0.0,                     # single-AZ
-            rng.uniform(0.0, 1.5),   # ASG ratio ≤ 1 or no ASG
-            rng.uniform(0.0, 0.05),  # very small max scale
-            0.0, 0.0, 0.0, 0.0,
-        ])
+        X.append(
+            [
+                rng.uniform(0.0, 0.15),  # nano/micro instance
+                rng.uniform(0.0, 0.2),  # cheapest families
+                rng.choice([0.0, 1.0]),  # tags varied
+                rng.uniform(0.0, 1.0),  # tags varied
+                1.0,  # likely production
+                rng.choice([0.0, 1.0]),  # monitoring varied
+                rng.choice([0.0, 1.0]),
+                0.0,
+                0.0,  # no deletion protection
+                rng.choice([0.0, 1.0]),
+                0.0,
+                0.0,  # single-AZ
+                rng.uniform(0.0, 1.5),  # ASG ratio ≤ 1 or no ASG
+                rng.uniform(0.0, 0.05),  # very small max scale
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            ]
+        )
         y.append("underprovisioned")
 
     for _ in range(n_samples // 4):
         # cost-risk: public RDS, no backup, huge Lambda, wide ASG range
-        X.append([
-            rng.uniform(0.3, 0.9),   # varied size
-            rng.uniform(0.3, 1.0),   # varied family
-            rng.choice([0.0, 1.0]),
-            rng.uniform(0.0, 0.8),
-            1.0,                     # production
-            0.0,                     # monitoring off
-            0.0,                     # not encrypted
-            1.0,                     # publicly accessible!
-            0.0,                     # no deletion protection
-            0.0,                     # backup disabled!
-            0.0,
-            0.0,                     # single-AZ
-            rng.uniform(10.0, 50.0), # very wide ASG
-            rng.uniform(0.3, 1.0),   # large max scale
-            rng.uniform(0.5, 2.0),   # high Lambda memory
-            rng.uniform(0.1, 0.25),  # long timeout
-            rng.uniform(0.05, 0.5),  # high memory*timeout
-            0.0,                     # no concurrency limit
-        ])
+        X.append(
+            [
+                rng.uniform(0.3, 0.9),  # varied size
+                rng.uniform(0.3, 1.0),  # varied family
+                rng.choice([0.0, 1.0]),
+                rng.uniform(0.0, 0.8),
+                1.0,  # production
+                0.0,  # monitoring off
+                0.0,  # not encrypted
+                1.0,  # publicly accessible!
+                0.0,  # no deletion protection
+                0.0,  # backup disabled!
+                0.0,
+                0.0,  # single-AZ
+                rng.uniform(10.0, 50.0),  # very wide ASG
+                rng.uniform(0.3, 1.0),  # large max scale
+                rng.uniform(0.5, 2.0),  # high Lambda memory
+                rng.uniform(0.1, 0.25),  # long timeout
+                rng.uniform(0.05, 0.5),  # high memory*timeout
+                0.0,  # no concurrency limit
+            ]
+        )
         y.append("cost-risk")
 
     # Shuffle
@@ -183,9 +199,9 @@ class ResourceClassifier:
     def _train_on_init(self) -> None:
         """Train the model with synthetic data at initialization."""
         try:
+            import numpy as np
             from sklearn.ensemble import RandomForestClassifier
             from sklearn.preprocessing import StandardScaler
-            import numpy as np
 
             X_raw, y = _make_synthetic_training_data(n_samples=600)
             X = np.array(X_raw)
@@ -215,9 +231,7 @@ class ResourceClassifier:
         except Exception as e:
             self.logger.error("ml_training_error", error=str(e))
 
-    def predict(
-        self, features: list[ResourceFeatures]
-    ) -> list[ClassificationResult]:
+    def predict(self, features: list[ResourceFeatures]) -> list[ClassificationResult]:
         """Classify resources — falls back to rule-based if sklearn unavailable."""
         if not features:
             return []
@@ -240,15 +254,17 @@ class ResourceClassifier:
             results = []
             for feat, pred, probs in zip(features, predictions, probabilities):
                 confidence = float(max(probs))
-                results.append(ClassificationResult(
-                    resource_id=feat.resource_id,
-                    label=str(pred),
-                    confidence=confidence,
-                    explanation=LABEL_EXPLANATIONS.get(str(pred), ""),
-                    feature_importances={
-                        k: round(v, 4) for k, v in feature_importances.items()
-                    },
-                ))
+                results.append(
+                    ClassificationResult(
+                        resource_id=feat.resource_id,
+                        label=str(pred),
+                        confidence=confidence,
+                        explanation=LABEL_EXPLANATIONS.get(str(pred), ""),
+                        feature_importances={
+                            k: round(v, 4) for k, v in feature_importances.items()
+                        },
+                    )
+                )
             return results
 
         except Exception as e:
@@ -299,14 +315,16 @@ class CostAnomalyDetector:
         if len(features) < 3:
             # Not enough samples for meaningful anomaly detection
             return [
-                AnomalyResult(resource_id=f.resource_id, is_anomaly=False, anomaly_score=0.0)
+                AnomalyResult(
+                    resource_id=f.resource_id, is_anomaly=False, anomaly_score=0.0
+                )
                 for f in features
             ]
 
         try:
+            import numpy as np
             from sklearn.ensemble import IsolationForest
             from sklearn.preprocessing import StandardScaler
-            import numpy as np
 
             X = np.array([f.to_vector() for f in features])
             scaler = StandardScaler()
@@ -317,8 +335,8 @@ class CostAnomalyDetector:
                 contamination=self.contamination,
                 random_state=42,
             )
-            predictions = model.fit_predict(X_scaled)    # -1 = anomaly, 1 = normal
-            scores = model.score_samples(X_scaled)       # More negative = more anomalous
+            predictions = model.fit_predict(X_scaled)  # -1 = anomaly, 1 = normal
+            scores = model.score_samples(X_scaled)  # More negative = more anomalous
 
             # Normalize scores to 0.0-1.0 (higher = more anomalous)
             min_score, max_score = scores.min(), scores.max()
@@ -330,12 +348,14 @@ class CostAnomalyDetector:
                 is_anomaly = pred == -1
                 cost = (monthly_costs or {}).get(feat.resource_id, 0.0)
                 waste = cost * norm_score * 0.3 if is_anomaly else 0.0
-                results.append(AnomalyResult(
-                    resource_id=feat.resource_id,
-                    is_anomaly=is_anomaly,
-                    anomaly_score=round(float(norm_score), 4),
-                    estimated_waste_usd=round(waste, 2),
-                ))
+                results.append(
+                    AnomalyResult(
+                        resource_id=feat.resource_id,
+                        is_anomaly=is_anomaly,
+                        anomaly_score=round(float(norm_score), 4),
+                        estimated_waste_usd=round(waste, 2),
+                    )
+                )
 
             anomaly_count = sum(1 for r in results if r.is_anomaly)
             self.logger.info(
@@ -351,7 +371,9 @@ class CostAnomalyDetector:
         except Exception as e:
             self.logger.error("anomaly_detection_error", error=str(e))
             return [
-                AnomalyResult(resource_id=f.resource_id, is_anomaly=False, anomaly_score=0.0)
+                AnomalyResult(
+                    resource_id=f.resource_id, is_anomaly=False, anomaly_score=0.0
+                )
                 for f in features
             ]
 
@@ -366,10 +388,12 @@ class CostAnomalyDetector:
             is_anomaly = feat.rule_based_risk_score >= 0.6
             cost = (monthly_costs or {}).get(feat.resource_id, 0.0)
             waste = cost * 0.3 if is_anomaly else 0.0
-            results.append(AnomalyResult(
-                resource_id=feat.resource_id,
-                is_anomaly=is_anomaly,
-                anomaly_score=feat.rule_based_risk_score,
-                estimated_waste_usd=round(waste, 2),
-            ))
+            results.append(
+                AnomalyResult(
+                    resource_id=feat.resource_id,
+                    is_anomaly=is_anomaly,
+                    anomaly_score=feat.rule_based_risk_score,
+                    estimated_waste_usd=round(waste, 2),
+                )
+            )
         return results

@@ -8,7 +8,7 @@ Estimates CO2 emissions based on:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import structlog
 
@@ -18,27 +18,27 @@ logger = structlog.get_logger(__name__)
 
 # Carbon intensity (gCO2eq/kWh) by AWS region — 2024 data
 REGION_CARBON_INTENSITY: dict[str, float] = {
-    "us-east-1": 386,       # Virginia — PJM grid
-    "us-east-2": 410,       # Ohio — Midwest grid
-    "us-west-1": 215,       # California — CAISO
-    "us-west-2": 136,       # Oregon — hydro-heavy
-    "ca-central-1": 30,     # Canada — hydro dominant
-    "eu-west-1": 290,       # Ireland — wind energy
-    "eu-west-2": 228,       # London
-    "eu-west-3": 56,        # Paris — nuclear-heavy
-    "eu-central-1": 338,    # Frankfurt
-    "eu-north-1": 8,        # Stockholm — nearly zero carbon
-    "eu-south-1": 233,      # Milan
+    "us-east-1": 386,  # Virginia — PJM grid
+    "us-east-2": 410,  # Ohio — Midwest grid
+    "us-west-1": 215,  # California — CAISO
+    "us-west-2": 136,  # Oregon — hydro-heavy
+    "ca-central-1": 30,  # Canada — hydro dominant
+    "eu-west-1": 290,  # Ireland — wind energy
+    "eu-west-2": 228,  # London
+    "eu-west-3": 56,  # Paris — nuclear-heavy
+    "eu-central-1": 338,  # Frankfurt
+    "eu-north-1": 8,  # Stockholm — nearly zero carbon
+    "eu-south-1": 233,  # Milan
     "ap-southeast-1": 493,  # Singapore — gas
     "ap-southeast-2": 650,  # Sydney — coal-heavy
     "ap-northeast-1": 467,  # Tokyo
     "ap-northeast-2": 415,  # Seoul
     "ap-northeast-3": 467,  # Osaka
-    "ap-south-1": 708,      # Mumbai — coal-heavy
-    "ap-east-1": 550,       # Hong Kong
-    "sa-east-1": 95,        # São Paulo — hydro
-    "me-south-1": 732,      # Bahrain
-    "af-south-1": 928,      # Cape Town — coal
+    "ap-south-1": 708,  # Mumbai — coal-heavy
+    "ap-east-1": 550,  # Hong Kong
+    "sa-east-1": 95,  # São Paulo — hydro
+    "me-south-1": 732,  # Bahrain
+    "af-south-1": 928,  # Cape Town — coal
 }
 
 DEFAULT_CARBON_INTENSITY = 400.0  # gCO2eq/kWh global average
@@ -46,36 +46,64 @@ DEFAULT_CARBON_INTENSITY = 400.0  # gCO2eq/kWh global average
 # Watts per vCPU by instance family (based on SPECpower + AWS Sustainability)
 INSTANCE_POWER_WATTS_PER_VCPU: dict[str, float] = {
     # Burstable (low power, shared physical)
-    "t3": 3.5, "t3a": 3.3, "t4g": 2.8,
+    "t3": 3.5,
+    "t3a": 3.3,
+    "t4g": 2.8,
     # General purpose x86
-    "m5": 4.5, "m5a": 4.3, "m5n": 4.6,
-    "m6i": 4.2, "m6a": 4.0,
+    "m5": 4.5,
+    "m5a": 4.3,
+    "m5n": 4.6,
+    "m6i": 4.2,
+    "m6a": 4.0,
     # General purpose Graviton (more efficient)
-    "m6g": 3.2, "m7g": 2.9,
+    "m6g": 3.2,
+    "m7g": 2.9,
     # Compute optimized x86
-    "c5": 5.0, "c5a": 4.8, "c5n": 5.2,
-    "c6i": 4.8, "c6a": 4.6,
+    "c5": 5.0,
+    "c5a": 4.8,
+    "c5n": 5.2,
+    "c6i": 4.8,
+    "c6a": 4.6,
     # Compute optimized Graviton
-    "c6g": 3.8, "c7g": 3.5,
+    "c6g": 3.8,
+    "c7g": 3.5,
     # Memory optimized x86
-    "r5": 5.5, "r5a": 5.3, "r5n": 5.7,
-    "r6i": 5.2, "r6a": 5.0,
+    "r5": 5.5,
+    "r5a": 5.3,
+    "r5n": 5.7,
+    "r6i": 5.2,
+    "r6a": 5.0,
     # Memory optimized Graviton
-    "r6g": 4.0, "r7g": 3.8,
+    "r6g": 4.0,
+    "r7g": 3.8,
     # Memory intensive
-    "x1": 8.0, "x2": 8.5,
+    "x1": 8.0,
+    "x2": 8.5,
     # GPU instances
-    "g4dn": 12.0, "g5": 15.0, "p3": 20.0, "p4d": 30.0,
+    "g4dn": 12.0,
+    "g5": 15.0,
+    "p3": 20.0,
+    "p4d": 30.0,
 }
 
 DEFAULT_WATTS_PER_VCPU = 5.0
 
 # vCPU count per instance size
 VCPU_BY_SIZE: dict[str, int] = {
-    "nano": 2, "micro": 2, "small": 2, "medium": 2,
-    "large": 2, "xlarge": 4, "2xlarge": 8, "4xlarge": 16,
-    "8xlarge": 32, "12xlarge": 48, "16xlarge": 64,
-    "24xlarge": 96, "32xlarge": 128, "metal": 128,
+    "nano": 2,
+    "micro": 2,
+    "small": 2,
+    "medium": 2,
+    "large": 2,
+    "xlarge": 4,
+    "2xlarge": 8,
+    "4xlarge": 16,
+    "8xlarge": 32,
+    "12xlarge": 48,
+    "16xlarge": 64,
+    "24xlarge": 96,
+    "32xlarge": 128,
+    "metal": 128,
 }
 
 HOURS_PER_MONTH = 730.0
@@ -107,7 +135,7 @@ class CarbonReport:
     resource_estimates: list[CarbonEstimate]
     total_kg_co2_per_month: float
     total_kg_co2_per_year: float
-    equivalent_car_km_per_year: float   # total CO2 / 0.21 kg/km
+    equivalent_car_km_per_year: float  # total CO2 / 0.21 kg/km
     region: str
     carbon_intensity_g_kwh: float
 
@@ -233,7 +261,9 @@ class CarbonFootprintEstimator:
         family = parts[0].lower()
         size = parts[-1].lower() if len(parts) > 1 else "medium"
 
-        watts_per_vcpu = INSTANCE_POWER_WATTS_PER_VCPU.get(family, DEFAULT_WATTS_PER_VCPU)
+        watts_per_vcpu = INSTANCE_POWER_WATTS_PER_VCPU.get(
+            family, DEFAULT_WATTS_PER_VCPU
+        )
         vcpus = VCPU_BY_SIZE.get(size, 4)
         total_watts = watts_per_vcpu * vcpus
 

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from terrafinops.analysis.ml_models.classifier import (
     AnomalyResult,
     ClassificationResult,
@@ -12,14 +10,13 @@ from terrafinops.analysis.ml_models.classifier import (
     _make_synthetic_training_data,
 )
 from terrafinops.analysis.ml_models.feature_extractor import (
-    FeatureExtractor,
     ResourceFeatures,
 )
-
 
 # ──────────────────────────────────────────────────────────────────────────── #
 # Helpers                                                                       #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 def _make_resource_features(  # noqa: PLR0913
     resource_id: str = "aws_instance.test",
@@ -56,6 +53,7 @@ def _make_resource_features(  # noqa: PLR0913
 # Synthetic training data                                                       #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestSyntheticTrainingData:
     def test_returns_correct_count(self):
         X, y = _make_synthetic_training_data(n_samples=400)
@@ -64,7 +62,12 @@ class TestSyntheticTrainingData:
 
     def test_all_four_classes_present(self):
         _, y = _make_synthetic_training_data(n_samples=400)
-        assert set(y) == {"overprovisioned", "well-sized", "underprovisioned", "cost-risk"}
+        assert set(y) == {
+            "overprovisioned",
+            "well-sized",
+            "underprovisioned",
+            "cost-risk",
+        }
 
     def test_balanced_classes(self):
         _, y = _make_synthetic_training_data(n_samples=400)
@@ -85,6 +88,7 @@ class TestSyntheticTrainingData:
 # ──────────────────────────────────────────────────────────────────────────── #
 # ResourceClassifier                                                            #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestResourceClassifier:
     def test_init_trains_model(self):
@@ -108,7 +112,12 @@ class TestResourceClassifier:
         clf = ResourceClassifier()
         features = [_make_resource_features()]
         results = clf.predict(features)
-        valid_labels = {"overprovisioned", "well-sized", "underprovisioned", "cost-risk"}
+        valid_labels = {
+            "overprovisioned",
+            "well-sized",
+            "underprovisioned",
+            "cost-risk",
+        }
         assert results[0].label in valid_labels
 
     def test_confidence_in_range(self):
@@ -171,8 +180,12 @@ class TestResourceClassifier:
     def test_multiple_resources_classified_independently(self):
         clf = ResourceClassifier()
         features = [
-            _make_resource_features("r1", normalized_instance_size=0.9, has_all_required_tags=0.0),
-            _make_resource_features("r2", normalized_instance_size=0.1, has_all_required_tags=1.0),
+            _make_resource_features(
+                "r1", normalized_instance_size=0.9, has_all_required_tags=0.0
+            ),
+            _make_resource_features(
+                "r2", normalized_instance_size=0.1, has_all_required_tags=1.0
+            ),
         ]
         results = clf.predict(features)
         assert len(results) == 2
@@ -183,6 +196,7 @@ class TestResourceClassifier:
 # ──────────────────────────────────────────────────────────────────────────── #
 # CostAnomalyDetector                                                           #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestCostAnomalyDetector:
     def test_empty_features_returns_empty(self):
@@ -257,6 +271,7 @@ class TestCostAnomalyDetector:
 # ──────────────────────────────────────────────────────────────────────────── #
 # ResourceFeatures                                                              #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestResourceFeatures:
     def test_to_vector_returns_18_elements(self):

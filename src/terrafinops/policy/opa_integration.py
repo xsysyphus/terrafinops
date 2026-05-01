@@ -12,7 +12,6 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 import structlog
 
@@ -142,13 +141,15 @@ class PolicyEngine:
             tags = plan.get_tags(resource)
             missing = required - set(tags.keys())
             if missing:
-                violations.append(PolicyViolation(
-                    policy_id=policy_id,
-                    severity="warn",
-                    message=f"Missing required tags: {', '.join(sorted(missing))}",
-                    resource_id=resource.id,
-                    rule_name="mandatory_tags",
-                ))
+                violations.append(
+                    PolicyViolation(
+                        policy_id=policy_id,
+                        severity="warn",
+                        message=f"Missing required tags: {', '.join(sorted(missing))}",
+                        resource_id=resource.id,
+                        rule_name="mandatory_tags",
+                    )
+                )
         return violations
 
     def _check_no_public_rds(
@@ -157,13 +158,15 @@ class PolicyEngine:
         violations: list[PolicyViolation] = []
         for resource in plan.get_resources_by_type("aws_db_instance"):
             if resource.get("publicly_accessible"):
-                violations.append(PolicyViolation(
-                    policy_id=policy_id,
-                    severity="deny",
-                    message="RDS instance must not be publicly accessible",
-                    resource_id=resource.id,
-                    rule_name="no_public_rds",
-                ))
+                violations.append(
+                    PolicyViolation(
+                        policy_id=policy_id,
+                        severity="deny",
+                        message="RDS instance must not be publicly accessible",
+                        resource_id=resource.id,
+                        rule_name="no_public_rds",
+                    )
+                )
         return violations
 
     def _check_encrypted_storage(
@@ -173,23 +176,27 @@ class PolicyEngine:
 
         for resource in plan.get_resources_by_type("aws_db_instance"):
             if not resource.get("storage_encrypted", False):
-                violations.append(PolicyViolation(
-                    policy_id=policy_id,
-                    severity="warn",
-                    message="RDS instance storage is not encrypted",
-                    resource_id=resource.id,
-                    rule_name="encrypted_rds",
-                ))
+                violations.append(
+                    PolicyViolation(
+                        policy_id=policy_id,
+                        severity="warn",
+                        message="RDS instance storage is not encrypted",
+                        resource_id=resource.id,
+                        rule_name="encrypted_rds",
+                    )
+                )
 
         for resource in plan.get_resources_by_type("aws_ebs_volume"):
             if not resource.get("encrypted", False):
-                violations.append(PolicyViolation(
-                    policy_id=policy_id,
-                    severity="warn",
-                    message="EBS volume is not encrypted",
-                    resource_id=resource.id,
-                    rule_name="encrypted_ebs",
-                ))
+                violations.append(
+                    PolicyViolation(
+                        policy_id=policy_id,
+                        severity="warn",
+                        message="EBS volume is not encrypted",
+                        resource_id=resource.id,
+                        rule_name="encrypted_ebs",
+                    )
+                )
         return violations
 
     def _check_deletion_protection(
@@ -199,14 +206,18 @@ class PolicyEngine:
         for resource in plan.get_resources_by_type("aws_db_instance"):
             tags = plan.get_tags(resource)
             env = tags.get("Environment", tags.get("environment", "")).lower()
-            if env in ("prod", "production") and not resource.get("deletion_protection"):
-                violations.append(PolicyViolation(
-                    policy_id=policy_id,
-                    severity="deny",
-                    message="Production RDS instance must have deletion_protection = true",
-                    resource_id=resource.id,
-                    rule_name="deletion_protection_prod",
-                ))
+            if env in ("prod", "production") and not resource.get(
+                "deletion_protection"
+            ):
+                violations.append(
+                    PolicyViolation(
+                        policy_id=policy_id,
+                        severity="deny",
+                        message="Production RDS instance must have deletion_protection = true",
+                        resource_id=resource.id,
+                        rule_name="deletion_protection_prod",
+                    )
+                )
         return violations
 
     def _run_opa_policies(
@@ -228,19 +239,21 @@ class PolicyEngine:
             ]
         }
 
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".json", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump({"input": plan_data}, f)
             input_file = f.name
 
         try:
             result = subprocess.run(
                 [
-                    self.opa_binary, "eval",
-                    "--input", input_file,
-                    "--data", str(policy_dir),
-                    "--format", "json",
+                    self.opa_binary,
+                    "eval",
+                    "--input",
+                    input_file,
+                    "--data",
+                    str(policy_dir),
+                    "--format",
+                    "json",
                     "data.terrafinops.deny",
                 ],
                 capture_output=True,
@@ -253,13 +266,15 @@ class PolicyEngine:
                 for binding in output.get("result", []):
                     for expr in binding.get("expressions", []):
                         for msg in expr.get("value", []):
-                            violations.append(PolicyViolation(
-                                policy_id="opa",
-                                severity="deny",
-                                message=str(msg),
-                                resource_id="unknown",
-                                rule_name="opa_policy",
-                            ))
+                            violations.append(
+                                PolicyViolation(
+                                    policy_id="opa",
+                                    severity="deny",
+                                    message=str(msg),
+                                    resource_id="unknown",
+                                    rule_name="opa_policy",
+                                )
+                            )
         except subprocess.TimeoutExpired:
             self.logger.error("opa_timeout")
         except Exception as e:

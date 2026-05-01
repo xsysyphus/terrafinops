@@ -9,7 +9,7 @@ from terrafinops.analysis.pattern_matcher import PatternMatcher
 from terrafinops.analysis.risk_detector import RiskDetector
 from terrafinops.core.parser import TerraformPlan, TerraformResource
 from terrafinops.optimization.architecture_alternatives import ArchitectureAdvisor
-from terrafinops.optimization.recommender import Recommender, RecommendationPriority
+from terrafinops.optimization.recommender import Recommender
 
 
 @pytest.fixture
@@ -34,7 +34,9 @@ class TestRecommender:
         risk_report = detector.analyze(problematic_plan)
         patterns = matcher.analyze(problematic_plan)
 
-        recs = recommender.generate(problematic_plan, risk_report, cost_estimate, patterns)
+        recs = recommender.generate(
+            problematic_plan, risk_report, cost_estimate, patterns
+        )
 
         assert len(recs.recommendations) > 0
 
@@ -87,15 +89,17 @@ class TestRecommender:
         plan = TerraformPlan()
         # Add enough EC2 to exceed $200/month compute
         for i in range(5):
-            plan.resources.append(TerraformResource(
-                resource_type="aws_instance",
-                resource_name=f"worker_{i}",
-                config={
-                    "instance_type": "m5.xlarge",
-                    "ami": "ami-12345678",
-                    "tags": {"Environment": "production"},
-                },
-            ))
+            plan.resources.append(
+                TerraformResource(
+                    resource_type="aws_instance",
+                    resource_name=f"worker_{i}",
+                    config={
+                        "instance_type": "m5.xlarge",
+                        "ami": "ami-12345678",
+                        "tags": {"Environment": "production"},
+                    },
+                )
+            )
 
         calc = CostCalculator()
         detector = RiskDetector()
@@ -134,14 +138,20 @@ class TestArchitectureAdvisor:
 
     def test_ec2_alb_alternative_suggested(self, advisor: ArchitectureAdvisor) -> None:
         plan = TerraformPlan()
-        plan.resources.append(TerraformResource(
-            "aws_instance", "web",
-            {"instance_type": "t3.small", "tags": {"Environment": "dev"}},
-        ))
-        plan.resources.append(TerraformResource(
-            "aws_lb", "main",
-            {"load_balancer_type": "application", "tags": {}},
-        ))
+        plan.resources.append(
+            TerraformResource(
+                "aws_instance",
+                "web",
+                {"instance_type": "t3.small", "tags": {"Environment": "dev"}},
+            )
+        )
+        plan.resources.append(
+            TerraformResource(
+                "aws_lb",
+                "main",
+                {"load_balancer_type": "application", "tags": {}},
+            )
+        )
 
         alternatives = advisor.suggest_alternatives(plan)
         ec2_alb_alts = [a for a in alternatives if a.id == "ALT-001"]
@@ -150,10 +160,13 @@ class TestArchitectureAdvisor:
     def test_multi_nat_gateway_alternative(self, advisor: ArchitectureAdvisor) -> None:
         plan = TerraformPlan()
         for i in range(3):
-            plan.resources.append(TerraformResource(
-                "aws_nat_gateway", f"nat_{i}",
-                {"connectivity_type": "public"},
-            ))
+            plan.resources.append(
+                TerraformResource(
+                    "aws_nat_gateway",
+                    f"nat_{i}",
+                    {"connectivity_type": "public"},
+                )
+            )
 
         alternatives = advisor.suggest_alternatives(plan)
         nat_alts = [a for a in alternatives if a.id == "ALT-005"]
@@ -162,14 +175,17 @@ class TestArchitectureAdvisor:
 
     def test_rds_to_aurora_serverless(self, advisor: ArchitectureAdvisor) -> None:
         plan = TerraformPlan()
-        plan.resources.append(TerraformResource(
-            "aws_db_instance", "main_db",
-            {
-                "instance_class": "db.m5.large",
-                "engine": "postgres",
-                "tags": {"Environment": "staging"},
-            },
-        ))
+        plan.resources.append(
+            TerraformResource(
+                "aws_db_instance",
+                "main_db",
+                {
+                    "instance_class": "db.m5.large",
+                    "engine": "postgres",
+                    "tags": {"Environment": "staging"},
+                },
+            )
+        )
 
         alternatives = advisor.suggest_alternatives(plan)
         aurora_alts = [a for a in alternatives if a.id == "ALT-002"]
@@ -177,10 +193,13 @@ class TestArchitectureAdvisor:
 
     def test_ecs_fargate_alternative(self, advisor: ArchitectureAdvisor) -> None:
         plan = TerraformPlan()
-        plan.resources.append(TerraformResource(
-            "aws_ecs_service", "app",
-            {"launch_type": "EC2", "desired_count": 3, "tags": {}},
-        ))
+        plan.resources.append(
+            TerraformResource(
+                "aws_ecs_service",
+                "app",
+                {"launch_type": "EC2", "desired_count": 3, "tags": {}},
+            )
+        )
 
         alternatives = advisor.suggest_alternatives(plan)
         fargate_alts = [a for a in alternatives if a.id == "ALT-004"]
@@ -210,9 +229,13 @@ class TestPatternMatcher:
             TerraformResource("aws_instance", "web", {"instance_type": "t3.micro"})
         )
         plan_with_asg.resources.append(
-            TerraformResource("aws_autoscaling_group", "asg", {"min_size": 1, "max_size": 4})
+            TerraformResource(
+                "aws_autoscaling_group", "asg", {"min_size": 1, "max_size": 4}
+            )
         )
 
         score_no_asg = matcher.score_architecture(plan_no_asg)["scores"]["elasticity"]
-        score_with_asg = matcher.score_architecture(plan_with_asg)["scores"]["elasticity"]
+        score_with_asg = matcher.score_architecture(plan_with_asg)["scores"][
+            "elasticity"
+        ]
         assert score_with_asg > score_no_asg

@@ -59,9 +59,7 @@ class SlackNotifier:
         monthly_cost = getattr(estimate, "total_monthly_usd", 0.0)
         risk_score = getattr(risk_report, "total_score", 0)
         findings = getattr(risk_report, "findings", [])
-        savings = getattr(
-            recommendations, "total_estimated_monthly_savings_usd", 0.0
-        )
+        savings = getattr(recommendations, "total_estimated_monthly_savings_usd", 0.0)
 
         risk_emoji = self._risk_emoji(risk_score)
 
@@ -104,13 +102,15 @@ class SlackNotifier:
                 title = getattr(f, "title", "Unknown issue")
                 finding_lines.append(f"• `{level}` {title}")
 
-            blocks.append({
-                "type": "section",
-                "text": {
-                    "type": "mrkdwn",
-                    "text": "*Top Risk Findings:*\n" + "\n".join(finding_lines),
-                },
-            })
+            blocks.append(
+                {
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": "*Top Risk Findings:*\n" + "\n".join(finding_lines),
+                    },
+                }
+            )
 
         blocks.append({"type": "divider"})
 

@@ -6,8 +6,7 @@ suitable for scikit-learn classifiers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 import structlog
 
@@ -18,20 +17,41 @@ logger = structlog.get_logger(__name__)
 # Instance size ordering — used to normalize instance type into 0.0-1.0 range
 # Maps instance size suffix → tier (0=smallest, higher=larger)
 INSTANCE_SIZE_TIERS: dict[str, float] = {
-    "nano": 0.05, "micro": 0.10, "small": 0.15, "medium": 0.20,
-    "large": 0.30, "xlarge": 0.45, "2xlarge": 0.55, "4xlarge": 0.65,
-    "8xlarge": 0.75, "12xlarge": 0.82, "16xlarge": 0.88,
-    "24xlarge": 0.93, "32xlarge": 0.97, "metal": 1.0,
+    "nano": 0.05,
+    "micro": 0.10,
+    "small": 0.15,
+    "medium": 0.20,
+    "large": 0.30,
+    "xlarge": 0.45,
+    "2xlarge": 0.55,
+    "4xlarge": 0.65,
+    "8xlarge": 0.75,
+    "12xlarge": 0.82,
+    "16xlarge": 0.88,
+    "24xlarge": 0.93,
+    "32xlarge": 0.97,
+    "metal": 1.0,
 }
 
 # Instance family cost tier (1=cheapest, 5=most expensive)
 INSTANCE_FAMILY_TIER: dict[str, float] = {
-    "t3": 0.1, "t3a": 0.1, "t4g": 0.1,
-    "m5": 0.4, "m6i": 0.4, "m6g": 0.35,
-    "c5": 0.35, "c6i": 0.35, "c6g": 0.3,
-    "r5": 0.6, "r6i": 0.6, "r6g": 0.55,
-    "x1": 0.9, "x2": 0.95,
-    "g4dn": 0.85, "p3": 0.95, "p4d": 1.0,
+    "t3": 0.1,
+    "t3a": 0.1,
+    "t4g": 0.1,
+    "m5": 0.4,
+    "m6i": 0.4,
+    "m6g": 0.35,
+    "c5": 0.35,
+    "c6i": 0.35,
+    "c6g": 0.3,
+    "r5": 0.6,
+    "r6i": 0.6,
+    "r6g": 0.55,
+    "x1": 0.9,
+    "x2": 0.95,
+    "g4dn": 0.85,
+    "p3": 0.95,
+    "p4d": 1.0,
 }
 
 REQUIRED_TAGS = {"Environment", "Project", "Owner", "CostCenter"}
@@ -45,41 +65,41 @@ class ResourceFeatures:
     resource_type: str
 
     # Instance characteristics
-    normalized_instance_size: float = 0.0     # 0.0=nano, 1.0=largest
-    instance_family_cost_tier: float = 0.0    # 0.0=cheap (t3), 1.0=expensive (p4d)
+    normalized_instance_size: float = 0.0  # 0.0=nano, 1.0=largest
+    instance_family_cost_tier: float = 0.0  # 0.0=cheap (t3), 1.0=expensive (p4d)
 
     # Configuration quality
-    has_all_required_tags: float = 0.0        # 0/1
-    tag_completeness_ratio: float = 0.0       # 0.0-1.0 (tags present / required)
-    is_production: float = 0.0                # 0/1
+    has_all_required_tags: float = 0.0  # 0/1
+    tag_completeness_ratio: float = 0.0  # 0.0-1.0 (tags present / required)
+    is_production: float = 0.0  # 0/1
 
     # Observability
-    monitoring_enabled: float = 0.0           # 0/1 (EC2 detailed monitoring)
+    monitoring_enabled: float = 0.0  # 0/1 (EC2 detailed monitoring)
 
     # Security
-    is_encrypted: float = 0.0                 # 0/1 (RDS/EBS encryption)
-    is_publicly_accessible: float = 0.0       # 0/1 (RDS)
-    has_deletion_protection: float = 0.0      # 0/1 (RDS)
-    has_backup_enabled: float = 0.0           # 0/1 (RDS backup_retention > 0)
+    is_encrypted: float = 0.0  # 0/1 (RDS/EBS encryption)
+    is_publicly_accessible: float = 0.0  # 0/1 (RDS)
+    has_deletion_protection: float = 0.0  # 0/1 (RDS)
+    has_backup_enabled: float = 0.0  # 0/1 (RDS backup_retention > 0)
 
     # Storage
-    has_lifecycle_policy: float = 0.0         # 0/1 (S3 — heuristic)
+    has_lifecycle_policy: float = 0.0  # 0/1 (S3 — heuristic)
 
     # High availability
-    multi_az: float = 0.0                     # 0/1 (RDS)
+    multi_az: float = 0.0  # 0/1 (RDS)
 
     # Scaling risk
-    autoscaling_ratio: float = 1.0            # max_size / min_size for ASG
-    max_scale_factor: float = 1.0             # normalized max_size
+    autoscaling_ratio: float = 1.0  # max_size / min_size for ASG
+    max_scale_factor: float = 1.0  # normalized max_size
 
     # Serverless risk
-    memory_gb: float = 0.0                    # Lambda memory in GB
-    timeout_minutes: float = 0.0             # Lambda timeout in minutes
-    memory_timeout_product: float = 0.0      # memory_gb * timeout_min (cost proxy)
-    has_concurrency_limit: float = 0.0       # 0/1 (Lambda reserved_concurrent)
+    memory_gb: float = 0.0  # Lambda memory in GB
+    timeout_minutes: float = 0.0  # Lambda timeout in minutes
+    memory_timeout_product: float = 0.0  # memory_gb * timeout_min (cost proxy)
+    has_concurrency_limit: float = 0.0  # 0/1 (Lambda reserved_concurrent)
 
     # Derived risk score (rule-based, used as synthetic label hint)
-    rule_based_risk_score: float = 0.0        # 0.0-1.0
+    rule_based_risk_score: float = 0.0  # 0.0-1.0
 
     def to_vector(self) -> list[float]:
         """Return ordered numeric feature vector for ML."""
@@ -107,12 +127,24 @@ class ResourceFeatures:
     @classmethod
     def feature_names(cls) -> list[str]:
         return [
-            "normalized_instance_size", "instance_family_cost_tier",
-            "has_all_required_tags", "tag_completeness_ratio", "is_production",
-            "monitoring_enabled", "is_encrypted", "is_publicly_accessible",
-            "has_deletion_protection", "has_backup_enabled", "has_lifecycle_policy",
-            "multi_az", "autoscaling_ratio", "max_scale_factor",
-            "memory_gb", "timeout_minutes", "memory_timeout_product", "has_concurrency_limit",
+            "normalized_instance_size",
+            "instance_family_cost_tier",
+            "has_all_required_tags",
+            "tag_completeness_ratio",
+            "is_production",
+            "monitoring_enabled",
+            "is_encrypted",
+            "is_publicly_accessible",
+            "has_deletion_protection",
+            "has_backup_enabled",
+            "has_lifecycle_policy",
+            "multi_az",
+            "autoscaling_ratio",
+            "max_scale_factor",
+            "memory_gb",
+            "timeout_minutes",
+            "memory_timeout_product",
+            "has_concurrency_limit",
         ]
 
 
@@ -154,7 +186,9 @@ class FeatureExtractor:
         present_tags = set(tags.keys())
         missing = REQUIRED_TAGS - present_tags
         feat.has_all_required_tags = 1.0 if not missing else 0.0
-        feat.tag_completeness_ratio = (len(REQUIRED_TAGS) - len(missing)) / len(REQUIRED_TAGS)
+        feat.tag_completeness_ratio = (len(REQUIRED_TAGS) - len(missing)) / len(
+            REQUIRED_TAGS
+        )
 
         # Environment
         env = tags.get("Environment", tags.get("environment", "")).lower()
@@ -211,7 +245,9 @@ class FeatureExtractor:
         multi_az = r.get("multi_az", False)
         f.multi_az = 1.0 if multi_az else 0.0
 
-    def _extract_lambda_features(self, r: TerraformResource, f: ResourceFeatures) -> None:
+    def _extract_lambda_features(
+        self, r: TerraformResource, f: ResourceFeatures
+    ) -> None:
         try:
             memory_mb = float(r.get("memory_size", 128) or 128)
         except (ValueError, TypeError):
@@ -227,7 +263,9 @@ class FeatureExtractor:
 
         concurrency = r.get("reserved_concurrent_executions", None)
         try:
-            f.has_concurrency_limit = 1.0 if concurrency is not None and int(concurrency) >= 0 else 0.0
+            f.has_concurrency_limit = (
+                1.0 if concurrency is not None and int(concurrency) >= 0 else 0.0
+            )
         except (ValueError, TypeError):
             f.has_concurrency_limit = 0.0
 
@@ -266,7 +304,7 @@ class FeatureExtractor:
         score = 0.0
 
         # Negative signals (increase risk)
-        if f.normalized_instance_size >= 0.75:    # Very large instance
+        if f.normalized_instance_size >= 0.75:  # Very large instance
             score += 0.25
         if not f.has_all_required_tags:
             score += 0.15
@@ -276,7 +314,7 @@ class FeatureExtractor:
             score += 0.20
         if f.autoscaling_ratio > 10:
             score += 0.20
-        if f.memory_timeout_product > 0.5:        # 512MB * 60s+
+        if f.memory_timeout_product > 0.5:  # 512MB * 60s+
             score += 0.15
         if not f.monitoring_enabled and f.is_production:
             score += 0.10

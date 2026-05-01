@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class CloudProvider(str, Enum):
+class CloudProvider(StrEnum):
     AWS = "aws"
     AZURE = "azure"
     GCP = "gcp"
     UNKNOWN = "unknown"
 
 
-class ResourceCategory(str, Enum):
+class ResourceCategory(StrEnum):
     COMPUTE = "compute"
     DATABASE = "database"
     STORAGE = "storage"
@@ -338,7 +338,9 @@ class AWSResourceMapper:
     def get_billable_types(self) -> list[str]:
         return [k for k, v in self._registry.items() if v.billable]
 
-    def extract_instance_type(self, resource_type: str, config: dict[str, Any]) -> str | None:
+    def extract_instance_type(
+        self, resource_type: str, config: dict[str, Any]
+    ) -> str | None:
         """Extract the instance/node type from resource config."""
         type_fields = {
             "aws_instance": "instance_type",

@@ -67,9 +67,9 @@ class TerraformState:
 class DriftReport:
     """Compares a TerraformPlan (desired state) with TerraformState (actual)."""
 
-    plan_only: list[str]   # resources planned but not in state (new)
+    plan_only: list[str]  # resources planned but not in state (new)
     state_only: list[str]  # resources in state but not planned (orphaned)
-    common: list[str]      # resources in both plan and state
+    common: list[str]  # resources in both plan and state
 
     @property
     def has_drift(self) -> bool:
@@ -95,10 +95,10 @@ class StateParser:
         try:
             with open(path) as f:
                 data = json.load(f)
-        except FileNotFoundError:
-            raise FileNotFoundError(f"State file not found: {path}")
+        except FileNotFoundError as e:
+            raise FileNotFoundError(f"State file not found: {path}") from e
         except json.JSONDecodeError as e:
-            raise ValueError(f"Invalid JSON in state file {path}: {e}")
+            raise ValueError(f"Invalid JSON in state file {path}: {e}") from e
 
         return self.parse_json(data)
 
@@ -136,12 +136,14 @@ class StateParser:
             if not resource_type or not resource_name:
                 continue
 
-            resources.append(StateResource(
-                resource_type=resource_type,
-                resource_name=resource_name,
-                provider=provider,
-                instances=instances,
-            ))
+            resources.append(
+                StateResource(
+                    resource_type=resource_type,
+                    resource_name=resource_name,
+                    provider=provider,
+                    instances=instances,
+                )
+            )
 
         state = TerraformState(version=version, resources=resources)
         logger.info(

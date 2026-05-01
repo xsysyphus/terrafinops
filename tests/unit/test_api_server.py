@@ -6,8 +6,6 @@ RandomForestClassifier on every test (training takes ~0.5s).
 
 from __future__ import annotations
 
-import json
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -17,13 +15,14 @@ from terrafinops.api.server import app
 # Shared fixtures                                                               #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 @pytest.fixture(scope="module")
 def client():
     return TestClient(app)
 
 
 # Minimal valid HCL that the parser can handle
-MINIMAL_HCL = '''\
+MINIMAL_HCL = """\
 resource "aws_instance" "web" {
   instance_type = "t3.micro"
   ami           = "ami-0abcdef1234567890"
@@ -33,9 +32,9 @@ resource "aws_instance" "web" {
     Owner       = "team"
   }
 }
-'''
+"""
 
-MINIMAL_HCL_WITH_RDS = '''\
+MINIMAL_HCL_WITH_RDS = """\
 resource "aws_instance" "web" {
   instance_type = "t3.micro"
   ami           = "ami-0abcdef1234567890"
@@ -48,12 +47,13 @@ resource "aws_db_instance" "db" {
   password          = "test1234"
   allocated_storage = 20
 }
-'''
+"""
 
 
 # ──────────────────────────────────────────────────────────────────────────── #
 # /health endpoint                                                              #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestHealthEndpoint:
     def test_returns_200(self, client):
@@ -75,6 +75,7 @@ class TestHealthEndpoint:
 # /metrics endpoint                                                             #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestMetricsEndpoint:
     def test_returns_200(self, client):
         resp = client.get("/metrics")
@@ -88,6 +89,7 @@ class TestMetricsEndpoint:
 # ──────────────────────────────────────────────────────────────────────────── #
 # / dashboard endpoint                                                          #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestDashboardEndpoint:
     def test_returns_200(self, client):
@@ -107,6 +109,7 @@ class TestDashboardEndpoint:
 # /docs endpoint                                                                #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestDocsEndpoint:
     def test_returns_200(self, client):
         resp = client.get("/docs")
@@ -116,6 +119,7 @@ class TestDocsEndpoint:
 # ──────────────────────────────────────────────────────────────────────────── #
 # POST /analyze endpoint                                                        #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestAnalyzeEndpoint:
     def test_valid_hcl_returns_200(self, client):
@@ -152,7 +156,10 @@ class TestAnalyzeEndpoint:
     def test_annual_cost_is_12x_monthly(self, client):
         resp = client.post("/analyze", json={"terraform_hcl": MINIMAL_HCL})
         data = resp.json()
-        assert abs(data["total_annual_cost_usd"] - data["total_monthly_cost_usd"] * 12) < 1.0
+        assert (
+            abs(data["total_annual_cost_usd"] - data["total_monthly_cost_usd"] * 12)
+            < 1.0
+        )
 
     def test_include_carbon_adds_carbon_field(self, client):
         resp = client.post(
@@ -179,7 +186,9 @@ class TestAnalyzeEndpoint:
     def test_invalid_hcl_returns_zero_resources(self, client):
         # The HCL parser is lenient: invalid syntax logs an error but returns
         # an empty plan (0 resources) instead of raising an HTTP error.
-        resp = client.post("/analyze", json={"terraform_hcl": "TOTALLY INVALID {{ HCL ###"})
+        resp = client.post(
+            "/analyze", json={"terraform_hcl": "TOTALLY INVALID {{ HCL ###"}
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert data["resource_count"] == 0
@@ -201,6 +210,7 @@ class TestAnalyzeEndpoint:
 # ──────────────────────────────────────────────────────────────────────────── #
 # POST /simulate endpoint                                                       #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestSimulateEndpoint:
     def test_simulate_all_returns_200(self, client):
@@ -245,6 +255,7 @@ class TestSimulateEndpoint:
 # ──────────────────────────────────────────────────────────────────────────── #
 # POST /guardrails endpoint                                                     #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestGuardrailsEndpoint:
     def test_returns_200(self, client):

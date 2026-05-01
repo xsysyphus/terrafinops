@@ -16,10 +16,10 @@ from terrafinops.integrations.cost_explorer import (
 )
 from terrafinops.integrations.slack import SlackNotifier
 
-
 # ──────────────────────────────────────────────────────────────────────────── #
 # Fake domain objects                                                           #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class _FakeEstimate:
     total_monthly_usd = 500.0
@@ -46,6 +46,7 @@ class _FakeRecommendations:
 # ActualSpend                                                                   #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestActualSpend:
     def test_empty_factory(self):
         spend = ActualSpend.empty()
@@ -61,6 +62,7 @@ class TestActualSpend:
 # ──────────────────────────────────────────────────────────────────────────── #
 # SpendComparison                                                               #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestSpendComparison:
     def test_excellent_accuracy_under_5pct(self):
@@ -101,6 +103,7 @@ class TestSpendComparison:
 # ──────────────────────────────────────────────────────────────────────────── #
 # CostExplorerClient                                                            #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestCostExplorerClient:
     def test_init_without_boto3_is_graceful(self):
@@ -183,6 +186,7 @@ class TestCostExplorerClient:
 # SlackNotifier                                                                 #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestSlackNotifier:
     WEBHOOK_URL = "https://hooks.slack.com/services/TEST/WEBHOOK/URL"
 
@@ -200,20 +204,31 @@ class TestSlackNotifier:
 
     def test_send_alert_failure_on_http_error(self):
         from urllib.error import HTTPError
+
         notifier = SlackNotifier(self.WEBHOOK_URL)
 
-        with patch("urllib.request.urlopen", side_effect=HTTPError(
-            self.WEBHOOK_URL, 400, "Bad Request", {}, None  # type: ignore[arg-type]
-        )):
+        with patch(
+            "urllib.request.urlopen",
+            side_effect=HTTPError(
+                self.WEBHOOK_URL,
+                400,
+                "Bad Request",
+                {},
+                None,  # type: ignore[arg-type]
+            ),
+        ):
             result = notifier.send_alert("Test", "message")
 
         assert result is False
 
     def test_send_alert_failure_on_url_error(self):
         from urllib.error import URLError
+
         notifier = SlackNotifier(self.WEBHOOK_URL)
 
-        with patch("urllib.request.urlopen", side_effect=URLError("Connection refused")):
+        with patch(
+            "urllib.request.urlopen", side_effect=URLError("Connection refused")
+        ):
             result = notifier.send_alert("Test", "message")
 
         assert result is False

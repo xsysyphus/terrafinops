@@ -125,9 +125,7 @@ class TerraformParser:
             self.logger.warning("no_tf_files_found", path=str(path))
             return plan
 
-        self.logger.info(
-            "parsing_directory", path=str(path), file_count=len(tf_files)
-        )
+        self.logger.info("parsing_directory", path=str(path), file_count=len(tf_files))
 
         for tf_file in tf_files:
             # Skip .terraform directory (downloaded providers/modules)
@@ -137,9 +135,7 @@ class TerraformParser:
                 self._parse_file(tf_file, plan)
                 plan.source_files.append(str(tf_file))
             except Exception as e:
-                self.logger.error(
-                    "parse_error", file=str(tf_file), error=str(e)
-                )
+                self.logger.error("parse_error", file=str(tf_file), error=str(e))
 
         self.logger.info(
             "parsing_complete",
@@ -209,9 +205,7 @@ class TerraformParser:
             try:
                 data = hcl2.load(f)
             except Exception as e:
-                self.logger.error(
-                    "hcl2_parse_error", file=str(file_path), error=str(e)
-                )
+                self.logger.error("hcl2_parse_error", file=str(file_path), error=str(e))
                 return
 
         # Parse resource blocks

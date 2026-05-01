@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -75,7 +73,9 @@ class TestTerraformParser:
         plan = parser.parse_file(sample_tf_path)
         assert plan.resource_count > 0
 
-    def test_parse_directory_empty(self, parser: TerraformParser, tmp_path: Path) -> None:
+    def test_parse_directory_empty(
+        self, parser: TerraformParser, tmp_path: Path
+    ) -> None:
         plan = parser.parse_directory(tmp_path)
         assert plan.resource_count == 0
 
@@ -112,7 +112,9 @@ resource "aws_s3_bucket" "data" {
         tags = plan.get_tags(ec2s[0])
         assert tags.get("Environment") == "test"
 
-    def test_parse_multiple_files(self, parser: TerraformParser, tmp_path: Path) -> None:
+    def test_parse_multiple_files(
+        self, parser: TerraformParser, tmp_path: Path
+    ) -> None:
         (tmp_path / "ec2.tf").write_text("""
 resource "aws_instance" "web" {
   ami           = "ami-12345678"
@@ -168,7 +170,9 @@ variable "env" {
         assert plan.resource_count == 1
         assert plan.resources[0].resource_type == "aws_instance"
 
-    def test_skips_dot_terraform_directory(self, parser: TerraformParser, tmp_path: Path) -> None:
+    def test_skips_dot_terraform_directory(
+        self, parser: TerraformParser, tmp_path: Path
+    ) -> None:
         # Create .terraform dir with a tf file that should be ignored
         dot_tf = tmp_path / ".terraform" / "modules"
         dot_tf.mkdir(parents=True)

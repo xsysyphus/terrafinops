@@ -18,9 +18,7 @@ from terrafinops.analysis.cost_calculator import CostCalculator
 from terrafinops.analysis.pattern_matcher import PatternMatcher
 from terrafinops.analysis.risk_detector import RiskDetector
 from terrafinops.analysis.simulation import CostSimulator, SimulationScenario
-from terrafinops.core.graph import DependencyGraph
 from terrafinops.core.parser import TerraformParser
-from terrafinops.optimization.architecture_alternatives import ArchitectureAdvisor
 from terrafinops.optimization.budget_guardrails import BudgetGuardrailGenerator
 from terrafinops.optimization.recommender import Recommender
 from terrafinops.policy.opa_integration import PolicyEngine
@@ -46,17 +44,21 @@ app.add_middleware(
 # Pydantic models                                                              #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class AnalysisRequest(BaseModel):
     terraform_hcl: str
     region: str = "us-east-1"
     required_tags: list[str] = ["Environment", "Project", "Owner"]
     include_carbon: bool = False
     compare_actuals: bool = False
-    aws_credentials: dict[str, str] | None = None  # {aws_access_key_id, aws_secret_access_key, region?, aws_session_token?}
+    aws_credentials: dict[str, str] | None = (
+        None  # {aws_access_key_id, aws_secret_access_key, region?, aws_session_token?}
+    )
 
 
 class FilesAnalysisRequest(BaseModel):
     """Accepts multiple .tf file contents parsed individually then merged."""
+
     files: list[str]  # each item is the raw HCL content of one .tf file
     filenames: list[str] = []  # optional: original filenames for logging
     region: str = "us-east-1"
@@ -82,7 +84,9 @@ class AnalysisResponse(BaseModel):
     carbon_kg_co2_per_month: float | None = None
     actual_spend_usd: float | None = None
     spend_accuracy_rating: str | None = None
-    spend_by_account: list[dict[str, Any]] = []   # [{id, name, cost}] from management account
+    spend_by_account: list[
+        dict[str, Any]
+    ] = []  # [{id, name, cost}] from management account
     cost_by_category: dict[str, float] = {}
 
 
@@ -105,6 +109,7 @@ class BudgetGuardrailRequest(BaseModel):
 # Utility                                                                       #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 def _parse_hcl_to_plan(hcl_content: str) -> Any:
     """Write HCL to temp file and parse it."""
     parser = TerraformParser()
@@ -114,7 +119,9 @@ def _parse_hcl_to_plan(hcl_content: str) -> Any:
     try:
         return parser.parse_file(tmp_path)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Failed to parse Terraform: {e}")
+        raise HTTPException(
+            status_code=400, detail=f"Failed to parse Terraform: {e}"
+        ) from e
 
 
 def _serialize_findings(risk_report: Any) -> list[dict[str, Any]]:
@@ -126,7 +133,9 @@ def _serialize_findings(risk_report: Any) -> list[dict[str, Any]]:
             "description": f.description,
             "recommendation": f.recommendation,
             "estimated_monthly_waste_usd": round(f.estimated_monthly_waste_usd, 2),
-            "category": f.category.value if hasattr(f.category, "value") else str(f.category),
+            "category": f.category.value
+            if hasattr(f.category, "value")
+            else str(f.category),
         }
         for f in risk_report.findings
     ]
@@ -186,6 +195,7 @@ def _parse_files_to_plan(files: list[str], filenames: list[str]) -> Any:
 # Endpoints                                                                     #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "healthy", "version": __version__}
@@ -233,6 +243,7 @@ async def analyze_terraform(request: AnalysisRequest) -> AnalysisResponse:
     spend_by_account: list[dict] = []
     if request.compare_actuals:
         from terrafinops.integrations.cost_explorer import CostExplorerClient
+
         creds = request.aws_credentials or {}
         ce_client = CostExplorerClient(
             region=creds.get("region", request.region),
@@ -252,7 +263,9 @@ async def analyze_terraform(request: AnalysisRequest) -> AnalysisResponse:
                         "services": sorted(
                             [
                                 {"name": svc, "cost": svc_cost}
-                                for svc, svc_cost in account_spend.by_account_service.get(aid, {}).items()
+                                for svc, svc_cost in account_spend.by_account_service.get(
+                                    aid, {}
+                                ).items()
                             ],
                             key=lambda s: s["cost"],
                             reverse=True,
@@ -263,7 +276,9 @@ async def analyze_terraform(request: AnalysisRequest) -> AnalysisResponse:
                 key=lambda x: x["cost"],
                 reverse=True,
             )
-            comparison = ce_client.compare_with_estimate(cost_estimate, actual=account_spend)
+            comparison = ce_client.compare_with_estimate(
+                cost_estimate, actual=account_spend
+            )
         else:
             comparison = ce_client.compare_with_estimate(cost_estimate)
             actual_spend_usd = round(comparison.actual_monthly_usd, 2)
@@ -277,7 +292,9 @@ async def analyze_terraform(request: AnalysisRequest) -> AnalysisResponse:
         risk_findings_count=len(risk_report.findings),
         critical_findings=risk_report.critical_count,
         recommendations_count=len(recs.recommendations),
-        estimated_monthly_savings_usd=round(recs.total_estimated_monthly_savings_usd, 2),
+        estimated_monthly_savings_usd=round(
+            recs.total_estimated_monthly_savings_usd, 2
+        ),
         architecture_score=arch_score,
         policy_passed=policy_result.passed,
         findings=_serialize_findings(risk_report),
@@ -331,6 +348,7 @@ async def analyze_files(request: FilesAnalysisRequest) -> AnalysisResponse:
     spend_by_account: list[dict] = []
     if request.compare_actuals:
         from terrafinops.integrations.cost_explorer import CostExplorerClient
+
         creds = request.aws_credentials or {}
         ce_client = CostExplorerClient(
             region=creds.get("region", request.region),
@@ -350,7 +368,9 @@ async def analyze_files(request: FilesAnalysisRequest) -> AnalysisResponse:
                         "services": sorted(
                             [
                                 {"name": svc, "cost": svc_cost}
-                                for svc, svc_cost in account_spend.by_account_service.get(aid, {}).items()
+                                for svc, svc_cost in account_spend.by_account_service.get(
+                                    aid, {}
+                                ).items()
                             ],
                             key=lambda s: s["cost"],
                             reverse=True,
@@ -361,7 +381,9 @@ async def analyze_files(request: FilesAnalysisRequest) -> AnalysisResponse:
                 key=lambda x: x["cost"],
                 reverse=True,
             )
-            comparison = ce_client.compare_with_estimate(cost_estimate, actual=account_spend)
+            comparison = ce_client.compare_with_estimate(
+                cost_estimate, actual=account_spend
+            )
         else:
             comparison = ce_client.compare_with_estimate(cost_estimate)
             actual_spend_usd = round(comparison.actual_monthly_usd, 2)
@@ -375,7 +397,9 @@ async def analyze_files(request: FilesAnalysisRequest) -> AnalysisResponse:
         risk_findings_count=len(risk_report.findings),
         critical_findings=risk_report.critical_count,
         recommendations_count=len(recs.recommendations),
-        estimated_monthly_savings_usd=round(recs.total_estimated_monthly_savings_usd, 2),
+        estimated_monthly_savings_usd=round(
+            recs.total_estimated_monthly_savings_usd, 2
+        ),
         architecture_score=arch_score,
         policy_passed=policy_result.passed,
         findings=_serialize_findings(risk_report),
@@ -398,7 +422,7 @@ async def analyze_plan_json(
     try:
         plan_data = json.loads(content)
     except json.JSONDecodeError as e:
-        raise HTTPException(status_code=400, detail=f"Invalid JSON: {e}")
+        raise HTTPException(status_code=400, detail=f"Invalid JSON: {e}") from e
 
     parser = TerraformParser()
     plan = parser.parse_plan_json(plan_data)
@@ -428,12 +452,12 @@ async def simulate(request: SimulationRequest) -> dict[str, Any]:
     if request.scenario:
         try:
             scenario_enum = SimulationScenario(request.scenario)
-        except ValueError:
+        except ValueError as e:
             valid = [s.value for s in SimulationScenario]
             raise HTTPException(
                 status_code=400,
                 detail=f"Invalid scenario '{request.scenario}'. Valid: {valid}",
-            )
+            ) from e
         result = simulator.simulate(plan, scenario_enum)
         return {
             "baseline_monthly_usd": result.baseline_monthly_usd,
@@ -510,12 +534,14 @@ async def generate_guardrails(request: BudgetGuardrailRequest) -> dict[str, Any]
 async def dashboard(request: Request) -> HTMLResponse:
     """Serve the web dashboard."""
     from terrafinops.api.routes.dashboard import render_dashboard
+
     return render_dashboard()
 
 
 def start_server(host: str = "0.0.0.0", port: int = 8080) -> None:
     """Start the API server."""
     import uvicorn
+
     uvicorn.run(app, host=host, port=port)
 
 

@@ -11,8 +11,8 @@ Simulates cost impact of infrastructure changes without modifying Terraform:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import Enum
+from dataclasses import dataclass
+from enum import StrEnum
 
 import structlog
 
@@ -22,7 +22,7 @@ from terrafinops.core.parser import TerraformPlan
 logger = structlog.get_logger(__name__)
 
 
-class SimulationScenario(str, Enum):
+class SimulationScenario(StrEnum):
     TRAFFIC_GROWTH_2X = "traffic_growth_2x"
     TRAFFIC_GROWTH_3X = "traffic_growth_3x"
     MIGRATE_GRAVITON = "migrate_graviton"
@@ -34,10 +34,17 @@ class SimulationScenario(str, Enum):
 
 # Graviton upgrade mapping: x86 family → graviton family
 GRAVITON_MAP = {
-    "m5": "m6g", "m5a": "m6g", "m6i": "m6g",
-    "c5": "c6g", "c5a": "c6g", "c6i": "c6g",
-    "r5": "r6g", "r5a": "r6g", "r6i": "r6g",
-    "t3": "t4g", "t3a": "t4g",
+    "m5": "m6g",
+    "m5a": "m6g",
+    "m6i": "m6g",
+    "c5": "c6g",
+    "c5a": "c6g",
+    "c6i": "c6g",
+    "r5": "r6g",
+    "r5a": "r6g",
+    "r6i": "r6g",
+    "t3": "t4g",
+    "t3a": "t4g",
 }
 
 # Graviton price discount vs equivalent x86 (approximate)
@@ -45,8 +52,12 @@ GRAVITON_DISCOUNT = 0.20  # 20% cheaper on average
 
 # Rightsizing: one tier down for large+ instances
 DOWNSIZE_MAP = {
-    "2xlarge": "xlarge", "4xlarge": "2xlarge", "8xlarge": "4xlarge",
-    "12xlarge": "8xlarge", "16xlarge": "12xlarge", "24xlarge": "16xlarge",
+    "2xlarge": "xlarge",
+    "4xlarge": "2xlarge",
+    "8xlarge": "4xlarge",
+    "12xlarge": "8xlarge",
+    "16xlarge": "12xlarge",
+    "24xlarge": "16xlarge",
     "32xlarge": "24xlarge",
 }
 DOWNSIZE_COST_RATIO = 0.55  # roughly half the cost per step down
@@ -186,15 +197,16 @@ class CostSimulator:
 
         # Compute resources scale linearly, DB and storage less so
         compute_pct = 0.60  # rough: 60% of infra is compute
-        db_pct = 0.30       # DB scales partially (read replicas, connection pools)
-        fixed_pct = 0.10    # Storage, DNS, monitoring — mostly fixed
+        db_pct = 0.30  # DB scales partially (read replicas, connection pools)
+        fixed_pct = 0.10  # Storage, DNS, monitoring — mostly fixed
 
         projected = baseline_usd * (
             compute_pct * factor + db_pct * (1 + (factor - 1) * 0.4) + fixed_pct
         )
 
         affected = [
-            r.id for r in plan.get_resources_by_type("aws_instance")
+            r.id
+            for r in plan.get_resources_by_type("aws_instance")
             + plan.get_resources_by_type("aws_lambda_function")
             + plan.get_resources_by_type("aws_autoscaling_group")
         ]
@@ -210,7 +222,7 @@ class CostSimulator:
                 "EC2/Lambda/ASG scale proportionally with traffic",
                 "RDS scales to ~40% of traffic factor (read replicas, connection pooling)",
                 "Storage and monitoring costs remain relatively fixed",
-                f"⚠️ ESTIMATION — actual scale depends on Auto Scaling policies",
+                "⚠️ ESTIMATION — actual scale depends on Auto Scaling policies",
             ],
             effort="low",
         )
@@ -303,10 +315,9 @@ class CostSimulator:
     ) -> SimulationResult:
         """Estimate savings from 1-year Compute Savings Plans."""
         # Savings Plans apply to EC2, Lambda, Fargate
-        compute_resources = (
-            plan.get_resources_by_type("aws_instance")
-            + plan.get_resources_by_type("aws_lambda_function")
-        )
+        compute_resources = plan.get_resources_by_type(
+            "aws_instance"
+        ) + plan.get_resources_by_type("aws_lambda_function")
         affected = [r.id for r in compute_resources]
 
         # Estimate compute portion of total cost (~60% typical)
@@ -321,7 +332,7 @@ class CostSimulator:
             projected=projected,
             affected=affected,
             assumptions=[
-                f"1-year Compute Savings Plan, no-upfront payment option",
+                "1-year Compute Savings Plan, no-upfront payment option",
                 f"~{int(SAVINGS_PLAN_DISCOUNT * 100)}% discount on eligible compute (EC2, Lambda, Fargate)",
                 "Assumes 60% of total cost is compute-eligible",
                 "Commitment required: minimum 1 year",
@@ -408,7 +419,9 @@ class CostSimulator:
                 baseline=baseline.total_monthly_usd,
                 projected=baseline.total_monthly_usd,
                 affected=[],
-                assumptions=["All EC2 instances are tagged as production — Spot not recommended"],
+                assumptions=[
+                    "All EC2 instances are tagged as production — Spot not recommended"
+                ],
                 effort="low",
             )
 

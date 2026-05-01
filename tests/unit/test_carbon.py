@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
-
 from terrafinops.analysis.carbon import (
     REGION_CARBON_INTENSITY,
-    CarbonEstimate,
     CarbonFootprintEstimator,
     CarbonReport,
 )
@@ -76,8 +73,16 @@ class TestCarbonFootprintEstimator:
         assert report.total_kg_co2_per_month > 0
 
     def test_rds_multi_az_double_watts(self):
-        r_single = _make_resource("aws_db_instance", "db1", {"instance_class": "db.m5.large", "multi_az": False})
-        r_multi = _make_resource("aws_db_instance", "db2", {"instance_class": "db.m5.large", "multi_az": True})
+        r_single = _make_resource(
+            "aws_db_instance",
+            "db1",
+            {"instance_class": "db.m5.large", "multi_az": False},
+        )
+        r_multi = _make_resource(
+            "aws_db_instance",
+            "db2",
+            {"instance_class": "db.m5.large", "multi_az": True},
+        )
 
         plan_single = _make_plan(r_single)
         plan_multi = _make_plan(r_multi)
@@ -90,7 +95,9 @@ class TestCarbonFootprintEstimator:
         assert abs(multi_watts - single_watts * 2) < 0.01
 
     def test_lambda_generates_minimal_estimate(self):
-        r = _make_resource("aws_lambda_function", "fn", {"memory_size": 512, "timeout": 60})
+        r = _make_resource(
+            "aws_lambda_function", "fn", {"memory_size": 512, "timeout": 60}
+        )
         plan = _make_plan(r)
         report = self.estimator.estimate(plan)
         # Lambda should generate a very small footprint
@@ -98,7 +105,9 @@ class TestCarbonFootprintEstimator:
         assert report.resource_estimates[0].kg_co2_per_month >= 0
 
     def test_asg_generates_estimate(self):
-        r = _make_resource("aws_autoscaling_group", "asg", {"min_size": 2, "max_size": 10})
+        r = _make_resource(
+            "aws_autoscaling_group", "asg", {"min_size": 2, "max_size": 10}
+        )
         plan = _make_plan(r)
         report = self.estimator.estimate(plan)
         assert len(report.resource_estimates) == 1
@@ -113,8 +122,8 @@ class TestCarbonFootprintEstimator:
         r = _make_resource("aws_instance", "web", {"instance_type": "m5.large"})
         plan = _make_plan(r)
 
-        report_clean = self.estimator.estimate(plan, region="eu-north-1")   # very clean
-        report_dirty = self.estimator.estimate(plan, region="af-south-1")   # coal-heavy
+        report_clean = self.estimator.estimate(plan, region="eu-north-1")  # very clean
+        report_dirty = self.estimator.estimate(plan, region="af-south-1")  # coal-heavy
 
         assert report_clean.total_kg_co2_per_month < report_dirty.total_kg_co2_per_month
 
@@ -122,7 +131,10 @@ class TestCarbonFootprintEstimator:
         r = _make_resource("aws_instance", "web", {"instance_type": "m5.large"})
         plan = _make_plan(r)
         report = self.estimator.estimate(plan)
-        assert abs(report.total_kg_co2_per_year - report.total_kg_co2_per_month * 12) < 0.01
+        assert (
+            abs(report.total_kg_co2_per_year - report.total_kg_co2_per_month * 12)
+            < 0.01
+        )
 
     def test_equivalent_car_km_is_positive(self):
         r = _make_resource("aws_instance", "web", {"instance_type": "m5.large"})
@@ -142,7 +154,9 @@ class TestCarbonFootprintEstimator:
     def test_compare_regions_returns_dict(self):
         r = _make_resource("aws_instance", "web", {"instance_type": "m5.large"})
         plan = _make_plan(r)
-        result = self.estimator.compare_regions(plan, regions=["us-east-1", "eu-north-1"])
+        result = self.estimator.compare_regions(
+            plan, regions=["us-east-1", "eu-north-1"]
+        )
         assert "us-east-1" in result
         assert "eu-north-1" in result
         assert isinstance(result["us-east-1"], CarbonReport)

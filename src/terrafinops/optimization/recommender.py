@@ -7,7 +7,7 @@ actionable recommendations with estimated savings.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import structlog
@@ -20,11 +20,11 @@ from terrafinops.core.parser import TerraformPlan
 logger = structlog.get_logger(__name__)
 
 
-class RecommendationPriority(str, Enum):
-    P0 = "P0"   # Immediate action — security or critical cost risk
-    P1 = "P1"   # High priority — significant savings or risk
-    P2 = "P2"   # Medium priority — moderate savings
-    P3 = "P3"   # Low priority — minor optimisation
+class RecommendationPriority(StrEnum):
+    P0 = "P0"  # Immediate action — security or critical cost risk
+    P1 = "P1"  # High priority — significant savings or risk
+    P2 = "P2"  # Medium priority — moderate savings
+    P3 = "P3"  # Low priority — minor optimisation
 
 
 @dataclass
@@ -79,8 +79,12 @@ class RecommendationReport:
     def summary(self) -> dict[str, Any]:
         return {
             "total_recommendations": len(self.recommendations),
-            "total_monthly_savings_usd": round(self.total_estimated_monthly_savings_usd, 2),
-            "total_annual_savings_usd": round(self.total_estimated_monthly_savings_usd * 12, 2),
+            "total_monthly_savings_usd": round(
+                self.total_estimated_monthly_savings_usd, 2
+            ),
+            "total_annual_savings_usd": round(
+                self.total_estimated_monthly_savings_usd * 12, 2
+            ),
             "by_priority": {k: len(v) for k, v in self.by_priority.items()},
         }
 
@@ -184,9 +188,11 @@ class Recommender:
             category=finding.category.value,
         )
 
-    def _rec_add_tags(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_add_tags(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         resource_parts = finding.resource_id.rsplit(".", 1)
-        resource_name = resource_parts[-1] if resource_parts else "resource"
+        resource_parts[-1] if resource_parts else "resource"
         missing = finding.metadata.get("missing_tags", [])
 
         snippet = f"""# Add to your resource block in {finding.resource_id}
@@ -208,7 +214,9 @@ tags = {{
             tags=["cost-allocation", "governance"],
         )
 
-    def _rec_rightsize_ec2(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_rightsize_ec2(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         return Recommendation(
             id=self._next_id(),
             priority=priority,
@@ -233,7 +241,9 @@ resource "aws_instance" "example" {
             tags=["ec2", "rightsizing", "compute"],
         )
 
-    def _rec_savings_plan(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_savings_plan(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         return Recommendation(
             id=self._next_id(),
             priority=priority,
@@ -262,9 +272,11 @@ resource "aws_budgets_budget" "ec2_monthly" {
             tags=["savings-plan", "ec2", "cost-reduction"],
         )
 
-    def _rec_rds_deletion_protection(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_rds_deletion_protection(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         resource_id = finding.resource_id
-        snippet = f"""resource "{resource_id.rsplit('.', 1)[0]}" "{resource_id.rsplit('.', 1)[-1]}" {{
+        snippet = f"""resource "{resource_id.rsplit(".", 1)[0]}" "{resource_id.rsplit(".", 1)[-1]}" {{
   # ... existing config
   deletion_protection = true
 }}"""
@@ -282,7 +294,9 @@ resource "aws_budgets_budget" "ec2_monthly" {
             tags=["rds", "security", "data-protection"],
         )
 
-    def _rec_rds_backup(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_rds_backup(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         return Recommendation(
             id=self._next_id(),
             priority=priority,
@@ -301,7 +315,9 @@ resource "aws_budgets_budget" "ec2_monthly" {
             tags=["rds", "backup", "compliance"],
         )
 
-    def _rec_rds_encryption(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_rds_encryption(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         return Recommendation(
             id=self._next_id(),
             priority=priority,
@@ -320,7 +336,9 @@ resource "aws_budgets_budget" "ec2_monthly" {
             tags=["rds", "encryption", "compliance"],
         )
 
-    def _rec_rds_private(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_rds_private(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         return Recommendation(
             id=self._next_id(),
             priority=priority,
@@ -352,7 +370,9 @@ resource "aws_security_group" "rds_internal" {
             tags=["rds", "security", "networking"],
         )
 
-    def _rec_s3_lifecycle(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_s3_lifecycle(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         bucket_name = finding.resource_id.split(".")[-1]
         return Recommendation(
             id=self._next_id(),
@@ -398,7 +418,9 @@ resource "aws_security_group" "rds_internal" {
             tags=["s3", "lifecycle", "storage-optimization"],
         )
 
-    def _rec_ebs_gp3(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_ebs_gp3(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         return Recommendation(
             id=self._next_id(),
             priority=priority,
@@ -421,9 +443,11 @@ resource "aws_security_group" "rds_internal" {
             tags=["ebs", "storage", "quick-win"],
         )
 
-    def _rec_graviton(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_graviton(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         metadata = finding.metadata
-        current = metadata.get("current_family", "m5")
+        metadata.get("current_family", "m5")
         recommended = metadata.get("recommended_family", "m6g")
         return Recommendation(
             id=self._next_id(),
@@ -431,22 +455,22 @@ resource "aws_security_group" "rds_internal" {
             title=f"Migrate to Graviton: {finding.resource_id}",
             description=finding.description,
             action=f"Test {recommended} equivalent in staging, then migrate production",
-            terraform_snippet=f"""# Example: t3.medium → t4g.medium (20% cheaper, comparable performance)
-resource "aws_instance" "example" {{
+            terraform_snippet="""# Example: t3.medium → t4g.medium (20% cheaper, comparable performance)
+resource "aws_instance" "example" {
   instance_type = "t4g.medium"  # Graviton3
   ami           = data.aws_ami.amazon_linux_arm64.id  # ARM64 AMI required!
   # ... other config
-}}
+}
 
 # Get ARM64 AMI:
-data "aws_ami" "amazon_linux_arm64" {{
+data "aws_ami" "amazon_linux_arm64" {
   most_recent = true
   owners      = ["amazon"]
-  filter {{
+  filter {
     name   = "name"
     values = ["al2023-ami-*-arm64"]
-  }}
-}}""",
+  }
+}""",
             estimated_monthly_savings_usd=5.0,
             affected_resources=[finding.resource_id],
             effort="hours",
@@ -454,7 +478,9 @@ data "aws_ami" "amazon_linux_arm64" {{
             tags=["graviton", "arm64", "cost-reduction"],
         )
 
-    def _rec_lambda_rightsize(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_lambda_rightsize(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         return Recommendation(
             id=self._next_id(),
             priority=priority,
@@ -479,7 +505,9 @@ resource "aws_lambda_function" "example" {
             tags=["lambda", "serverless", "rightsizing"],
         )
 
-    def _rec_nat_vpc_endpoints(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_nat_vpc_endpoints(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         return Recommendation(
             id=self._next_id(),
             priority=priority,
@@ -522,7 +550,9 @@ resource "aws_vpc_endpoint" "ecr_api" {
             tags=["vpc-endpoint", "nat-gateway", "quick-win", "networking"],
         )
 
-    def _rec_asg_limits(self, finding: RiskFinding, priority: RecommendationPriority) -> Recommendation:
+    def _rec_asg_limits(
+        self, finding: RiskFinding, priority: RecommendationPriority
+    ) -> Recommendation:
         metadata = finding.metadata
         min_size = metadata.get("min_size", 1)
         max_size = metadata.get("max_size", 10)

@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-import pytest
-
 from terrafinops.analysis.cost_calculator import CostEstimate
-from terrafinops.optimization.budget_guardrails import BudgetGuardrail, BudgetGuardrailGenerator
+from terrafinops.optimization.budget_guardrails import (
+    BudgetGuardrail,
+    BudgetGuardrailGenerator,
+)
 
 
-def _make_estimate(monthly_usd: float = 500.0, by_category: dict | None = None) -> CostEstimate:
+def _make_estimate(
+    monthly_usd: float = 500.0, by_category: dict | None = None
+) -> CostEstimate:
     estimate = CostEstimate()
     estimate.total_monthly_usd = monthly_usd
     estimate.total_annual_usd = monthly_usd * 12
@@ -99,7 +102,9 @@ class TestBudgetGuardrailGenerator:
         assert len(guardrails) == 2  # one per non-zero category
 
     def test_generate_by_category_skips_zero_cost(self):
-        estimate = _make_estimate(500.0, by_category={"Compute": 300, "Database": 0, "Storage": 200})
+        estimate = _make_estimate(
+            500.0, by_category={"Compute": 300, "Database": 0, "Storage": 200}
+        )
         guardrails = self.generator.generate_by_category(estimate)
         names = [g.name for g in guardrails]
         assert not any("database" in n.lower() for n in names)

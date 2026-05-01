@@ -7,8 +7,8 @@ Prometheus, Grafana, or CloudWatch Agent.
 from __future__ import annotations
 
 import time
+from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Generator
 
 import structlog
 
@@ -45,11 +45,9 @@ def _init_metrics() -> bool:
 
     try:
         from prometheus_client import (
-            CollectorRegistry,
             Counter,
             Gauge,
             Histogram,
-            REGISTRY,
         )
 
         # Use default registry unless running tests (avoid duplicate registration)
@@ -150,8 +148,7 @@ def record_analysis(
         if recommendations is not None:
             sorted_recs = getattr(recommendations, "sorted_by_roi", lambda: [])()
             total_savings = sum(
-                getattr(r, "estimated_monthly_savings_usd", 0.0)
-                for r in sorted_recs
+                getattr(r, "estimated_monthly_savings_usd", 0.0) for r in sorted_recs
             )
             SAVINGS_OPPORTUNITY.set(total_savings)  # type: ignore[union-attr]
 
@@ -222,6 +219,7 @@ def get_metrics_output() -> tuple[bytes, str]:
     """Return prometheus metrics output as (content, content_type)."""
     try:
         from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
         _init_metrics()
         return generate_latest(), CONTENT_TYPE_LATEST
     except ImportError:

@@ -11,10 +11,10 @@ from typing import TYPE_CHECKING, Any
 
 import structlog
 
-from terrafinops.core.parser import TerraformPlan, TerraformResource
+from terrafinops.core.parser import TerraformPlan
 
 if TYPE_CHECKING:
-    from terrafinops.analysis.ml_models import ClassificationResult
+    pass
 
 logger = structlog.get_logger(__name__)
 
@@ -72,46 +72,54 @@ class PatternMatcher:
             ec2_count = len(plan.get_resources_by_type("aws_instance"))
             lambda_count = len(plan.get_resources_by_type("aws_lambda_function"))
             if lambda_count == 0:
-                matches.append(PatternMatch(
-                    pattern_id="ARCH-001",
-                    pattern_name="ec2_alb_no_serverless",
-                    resource_id="plan",
-                    confidence=0.7,
-                    context={
-                        "ec2_count": ec2_count,
-                        "suggestion": "Evaluate Lambda + API Gateway for traffic <10k req/min",
-                    },
-                    severity="low",
-                ))
+                matches.append(
+                    PatternMatch(
+                        pattern_id="ARCH-001",
+                        pattern_name="ec2_alb_no_serverless",
+                        resource_id="plan",
+                        confidence=0.7,
+                        context={
+                            "ec2_count": ec2_count,
+                            "suggestion": "Evaluate Lambda + API Gateway for traffic <10k req/min",
+                        },
+                        severity="low",
+                    )
+                )
 
         # Multiple NAT Gateways
         nat_gateways = plan.get_resources_by_type("aws_nat_gateway")
         if len(nat_gateways) > 1:
-            matches.append(PatternMatch(
-                pattern_id="ARCH-002",
-                pattern_name="multiple_nat_gateways",
-                resource_id="plan",
-                confidence=0.9,
-                context={
-                    "nat_count": len(nat_gateways),
-                    "monthly_cost": len(nat_gateways) * 32.85,
-                    "suggestion": "Add VPC Endpoints for S3/DynamoDB/ECR to reduce NAT traffic",
-                },
-                severity="medium",
-            ))
+            matches.append(
+                PatternMatch(
+                    pattern_id="ARCH-002",
+                    pattern_name="multiple_nat_gateways",
+                    resource_id="plan",
+                    confidence=0.9,
+                    context={
+                        "nat_count": len(nat_gateways),
+                        "monthly_cost": len(nat_gateways) * 32.85,
+                        "suggestion": "Add VPC Endpoints for S3/DynamoDB/ECR to reduce NAT traffic",
+                    },
+                    severity="medium",
+                )
+            )
 
         # EKS without managed node groups (more expensive)
         eks_clusters = plan.get_resources_by_type("aws_eks_cluster")
         eks_node_groups = plan.get_resources_by_type("aws_eks_node_group")
         if eks_clusters and not eks_node_groups:
-            matches.append(PatternMatch(
-                pattern_id="ARCH-003",
-                pattern_name="eks_self_managed_nodes",
-                resource_id="plan",
-                confidence=0.6,
-                context={"suggestion": "Use managed node groups or Karpenter for better cost efficiency"},
-                severity="low",
-            ))
+            matches.append(
+                PatternMatch(
+                    pattern_id="ARCH-003",
+                    pattern_name="eks_self_managed_nodes",
+                    resource_id="plan",
+                    confidence=0.6,
+                    context={
+                        "suggestion": "Use managed node groups or Karpenter for better cost efficiency"
+                    },
+                    severity="low",
+                )
+            )
 
         # RDS without read replicas for production
         rds_instances = plan.get_resources_by_type("aws_db_instance")
@@ -120,18 +128,23 @@ class PatternMatcher:
             env = tags.get("Environment", tags.get("environment", "")).lower()
             if env in ("prod", "production"):
                 replicas = [
-                    r for r in rds_instances
+                    r
+                    for r in rds_instances
                     if r.get("replicate_source_db") or r.get("replica_mode")
                 ]
                 if not replicas:
-                    matches.append(PatternMatch(
-                        pattern_id="ARCH-004",
-                        pattern_name="rds_no_read_replica_prod",
-                        resource_id=rds.id,
-                        confidence=0.8,
-                        context={"suggestion": "Add aws_db_instance with replicate_source_db for read scaling"},
-                        severity="low",
-                    ))
+                    matches.append(
+                        PatternMatch(
+                            pattern_id="ARCH-004",
+                            pattern_name="rds_no_read_replica_prod",
+                            resource_id=rds.id,
+                            confidence=0.8,
+                            context={
+                                "suggestion": "Add aws_db_instance with replicate_source_db for read scaling"
+                            },
+                            severity="low",
+                        )
+                    )
 
         # ML-based classification
         ml_matches = self._analyze_with_ml(plan)
@@ -143,7 +156,10 @@ class PatternMatcher:
     def _analyze_with_ml(self, plan: TerraformPlan) -> list[PatternMatch]:
         """Run ML classifier and convert results to PatternMatch objects."""
         try:
-            from terrafinops.analysis.ml_models import FeatureExtractor, ResourceClassifier
+            from terrafinops.analysis.ml_models import (
+                FeatureExtractor,
+                ResourceClassifier,
+            )
 
             extractor = FeatureExtractor()
             classifier = ResourceClassifier()
@@ -158,26 +174,26 @@ class PatternMatcher:
             for result in results:
                 if result.label in ("overprovisioned", "cost-risk"):
                     severity = "high" if result.label == "cost-risk" else "medium"
-                    matches.append(PatternMatch(
-                        pattern_id=f"ML-{result.label.upper().replace('-', '_')}",
-                        pattern_name=f"ml_{result.label.replace('-', '_')}",
-                        resource_id=result.resource_id,
-                        confidence=result.confidence,
-                        context={
-                            "label": result.label,
-                            "explanation": result.explanation,
-                            "top_features": dict(
-                                list(
+                    matches.append(
+                        PatternMatch(
+                            pattern_id=f"ML-{result.label.upper().replace('-', '_')}",
+                            pattern_name=f"ml_{result.label.replace('-', '_')}",
+                            resource_id=result.resource_id,
+                            confidence=result.confidence,
+                            context={
+                                "label": result.label,
+                                "explanation": result.explanation,
+                                "top_features": dict(
                                     sorted(
                                         result.feature_importances.items(),
                                         key=lambda x: x[1],
                                         reverse=True,
-                                    )
-                                )[:3]
-                            ),
-                        },
-                        severity=severity,
-                    ))
+                                    )[:3]
+                                ),
+                            },
+                            severity=severity,
+                        )
+                    )
 
             return matches
 
@@ -207,10 +223,7 @@ class PatternMatcher:
 
     def _score_tagging(self, plan: TerraformPlan) -> int:
         """Score tagging completeness (0-100)."""
-        tagged = sum(
-            1 for r in plan.get_aws_resources()
-            if plan.get_tags(r)
-        )
+        tagged = sum(1 for r in plan.get_aws_resources() if plan.get_tags(r))
         total = len(plan.get_aws_resources())
         if total == 0:
             return 100

@@ -6,7 +6,6 @@ Gracefully handles missing boto3 or no AWS credentials.
 
 from __future__ import annotations
 
-import calendar
 import datetime
 from dataclasses import dataclass, field
 from typing import Any
@@ -24,13 +23,13 @@ class ActualSpend:
     period_end: str
     total_cost_usd: float
     by_service: dict[str, float] = field(default_factory=dict)
-    by_account: dict[str, float] = field(default_factory=dict)   # account_id → cost
+    by_account: dict[str, float] = field(default_factory=dict)  # account_id → cost
     account_names: dict[str, str] = field(default_factory=dict)  # account_id → name
     # account_id → {service → cost}  (populated by get_spend_by_account_and_service)
     by_account_service: dict[str, dict[str, float]] = field(default_factory=dict)
 
     @classmethod
-    def empty(cls, period_start: str = "", period_end: str = "") -> "ActualSpend":
+    def empty(cls, period_start: str = "", period_end: str = "") -> ActualSpend:
         return cls(
             period_start=period_start,
             period_end=period_end,
@@ -57,9 +56,7 @@ class SpendComparison:
         return self.delta_usd > 0
 
     @classmethod
-    def from_values(
-        cls, estimated: float, actual: float
-    ) -> "SpendComparison":
+    def from_values(cls, estimated: float, actual: float) -> SpendComparison:
         delta = estimated - actual
         if actual > 0:
             delta_pct = (delta / actual) * 100
@@ -99,15 +96,18 @@ class CostExplorerClient:
         self._client: Any = None
         self._available = False
         self._explicit_creds = {
-            k: v for k, v in {
+            k: v
+            for k, v in {
                 "aws_access_key_id": aws_access_key_id,
                 "aws_secret_access_key": aws_secret_access_key,
                 "aws_session_token": aws_session_token,
-            }.items() if v
+            }.items()
+            if v
         }
 
         try:
             import boto3  # noqa: F401
+
             self._available = True
         except ImportError:
             logger.warning(
@@ -119,6 +119,7 @@ class CostExplorerClient:
         """Lazily initialize boto3 Cost Explorer client."""
         if self._client is None:
             import boto3
+
             self._client = boto3.client(
                 "ce",
                 region_name="us-east-1",
@@ -129,6 +130,7 @@ class CostExplorerClient:
     def _get_boto3_client(self, service: str) -> Any:
         """Create a boto3 client for any service using the same credentials."""
         import boto3
+
         return boto3.client(service, region_name=self._region, **self._explicit_creds)
 
     def _fetch_account_names(self) -> dict[str, str]:
@@ -199,7 +201,9 @@ class CostExplorerClient:
             )
 
         except Exception as e:
-            logger.warning("cost_explorer_query_failed", error=str(e), error_type=type(e).__name__)
+            logger.warning(
+                "cost_explorer_query_failed", error=str(e), error_type=type(e).__name__
+            )
             return ActualSpend.empty(period_start, period_end)
 
     def get_spend_by_account(self) -> ActualSpend:
@@ -250,7 +254,11 @@ class CostExplorerClient:
             )
 
         except Exception as e:
-            logger.warning("cost_explorer_by_account_failed", error=str(e), error_type=type(e).__name__)
+            logger.warning(
+                "cost_explorer_by_account_failed",
+                error=str(e),
+                error_type=type(e).__name__,
+            )
             return ActualSpend.empty(period_start, period_end)
 
     def get_spend_by_account_and_service(self) -> ActualSpend:
@@ -286,7 +294,9 @@ class CostExplorerClient:
                     amount = float(group["Metrics"]["UnblendedCost"]["Amount"])
                     if amount < 0.005:
                         continue  # skip sub-cent noise
-                    by_account[account_id] = round(by_account.get(account_id, 0.0) + amount, 2)
+                    by_account[account_id] = round(
+                        by_account.get(account_id, 0.0) + amount, 2
+                    )
                     if account_id not in by_account_service:
                         by_account_service[account_id] = {}
                     svc_map = by_account_service[account_id]

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from fastapi.responses import HTMLResponse
 
-from terrafinops import __version__
-
 _DASHBOARD_HTML = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1151,5 +1149,6 @@ document.addEventListener('keydown', e => {
 def render_dashboard() -> HTMLResponse:
     """Return the dashboard HTML page."""
     from terrafinops import __version__ as v
+
     html = _DASHBOARD_HTML.replace("{version}", v)
     return HTMLResponse(content=html)

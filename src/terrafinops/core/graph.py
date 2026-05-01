@@ -23,8 +23,8 @@ logger = structlog.get_logger(__name__)
 # Regex to detect references like aws_instance.web or module.vpc
 _REF_PATTERN = re.compile(
     r"\b(aws_\w+|azurerm_\w+|google_\w+|module)\."  # provider prefix
-    r"(\w+)"                                            # resource name
-    r"(?:\.\w+)*"                                      # optional attribute path
+    r"(\w+)"  # resource name
+    r"(?:\.\w+)*"  # optional attribute path
 )
 
 
@@ -39,8 +39,12 @@ class GraphNode:
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_resource(cls, resource: TerraformResource) -> "GraphNode":
-        provider = resource.resource_type.split("_")[0] if "_" in resource.resource_type else "unknown"
+    def from_resource(cls, resource: TerraformResource) -> GraphNode:
+        provider = (
+            resource.resource_type.split("_")[0]
+            if "_" in resource.resource_type
+            else "unknown"
+        )
         return cls(
             resource_id=resource.id,
             resource_type=resource.resource_type,
@@ -66,7 +70,7 @@ class DependencyGraph:
         self.logger = structlog.get_logger(__name__)
 
     @classmethod
-    def from_plan(cls, plan: TerraformPlan) -> "DependencyGraph":
+    def from_plan(cls, plan: TerraformPlan) -> DependencyGraph:
         """Build dependency graph from a parsed Terraform plan."""
         dg = cls()
 
@@ -166,9 +170,7 @@ class DependencyGraph:
     def get_hub_resources(self, min_connections: int = 3) -> list[str]:
         """Highly connected resources that many others depend on."""
         return [
-            n
-            for n in self.graph.nodes()
-            if self.graph.in_degree(n) >= min_connections
+            n for n in self.graph.nodes() if self.graph.in_degree(n) >= min_connections
         ]
 
     def summary(self) -> dict[str, Any]:

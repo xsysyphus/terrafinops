@@ -404,7 +404,7 @@ tfi analyze --path ./tf --policy-dir ./policies/
 
 REST API, multi-tenant mode, custom ML models, SLA support, and private policy libraries.
 
-Contact: [your email]
+Contact: fidenciovieira@hotmail.com
 
 ---
 

@@ -15,10 +15,10 @@ from terrafinops.core.state_parser import (
     TerraformState,
 )
 
-
 # ──────────────────────────────────────────────────────────────────────────── #
 # Helpers                                                                       #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 def _state_json(resources: list[dict]) -> dict:
     """Build a minimal terraform.tfstate dict."""
@@ -64,6 +64,7 @@ def _make_plan(*resources: TerraformResource) -> TerraformPlan:
 # StateResource                                                                 #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestStateResource:
     def test_id_property(self):
         r = StateResource("aws_instance", "web", "provider")
@@ -71,7 +72,9 @@ class TestStateResource:
 
     def test_get_attribute_from_instance(self):
         r = StateResource(
-            "aws_instance", "web", "provider",
+            "aws_instance",
+            "web",
+            "provider",
             instances=[{"attributes": {"instance_type": "t3.micro"}}],
         )
         assert r.get_attribute("instance_type") == "t3.micro"
@@ -88,6 +91,7 @@ class TestStateResource:
 # ──────────────────────────────────────────────────────────────────────────── #
 # TerraformState                                                                #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestTerraformState:
     def test_resource_count(self):
@@ -130,6 +134,7 @@ class TestTerraformState:
 # StateParser.parse_json                                                        #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestStateParserParseJson:
     def test_parses_empty_resources(self):
         state = StateParser().parse_json(_state_json([]))
@@ -144,40 +149,54 @@ class TestStateParserParseJson:
         assert state.resources[0].resource_name == "web"
 
     def test_parses_multiple_resources(self):
-        data = _state_json([
-            _resource_entry("aws_instance", "web"),
-            _resource_entry("aws_db_instance", "db"),
-            _resource_entry("aws_s3_bucket", "assets"),
-        ])
+        data = _state_json(
+            [
+                _resource_entry("aws_instance", "web"),
+                _resource_entry("aws_db_instance", "db"),
+                _resource_entry("aws_s3_bucket", "assets"),
+            ]
+        )
         state = StateParser().parse_json(data)
         assert state.resource_count == 3
 
     def test_skips_data_sources(self):
-        data = _state_json([
-            _resource_entry("aws_instance", "web"),
-            _resource_entry("aws_ami", "latest", mode="data"),
-        ])
+        data = _state_json(
+            [
+                _resource_entry("aws_instance", "web"),
+                _resource_entry("aws_ami", "latest", mode="data"),
+            ]
+        )
         state = StateParser().parse_json(data)
         assert state.resource_count == 1  # only managed resource
 
     def test_parses_instance_attributes(self):
-        data = _state_json([
-            _resource_entry("aws_instance", "web", attributes={"instance_type": "m5.large"})
-        ])
+        data = _state_json(
+            [
+                _resource_entry(
+                    "aws_instance", "web", attributes={"instance_type": "m5.large"}
+                )
+            ]
+        )
         state = StateParser().parse_json(data)
         assert state.resources[0].get_attribute("instance_type") == "m5.large"
 
     def test_stores_provider(self):
-        data = _state_json([
-            _resource_entry("aws_instance", "web", provider='provider["hashicorp/aws"]')
-        ])
+        data = _state_json(
+            [
+                _resource_entry(
+                    "aws_instance", "web", provider='provider["hashicorp/aws"]'
+                )
+            ]
+        )
         state = StateParser().parse_json(data)
         assert "aws" in state.resources[0].provider.lower()
 
     def test_skips_entries_without_type(self):
-        data = _state_json([
-            {"mode": "managed", "name": "web", "provider": "p", "instances": []},
-        ])
+        data = _state_json(
+            [
+                {"mode": "managed", "name": "web", "provider": "p", "instances": []},
+            ]
+        )
         state = StateParser().parse_json(data)
         assert state.resource_count == 0
 
@@ -185,6 +204,7 @@ class TestStateParserParseJson:
 # ──────────────────────────────────────────────────────────────────────────── #
 # StateParser.parse_file                                                        #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestStateParserParseFile:
     def test_parses_valid_state_file(self, tmp_path):
@@ -210,13 +230,16 @@ class TestStateParserParseFile:
 # DriftReport                                                                   #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestDriftReport:
     def test_has_drift_when_plan_only(self):
         report = DriftReport(plan_only=["aws_instance.new"], state_only=[], common=[])
         assert report.has_drift is True
 
     def test_has_drift_when_state_only(self):
-        report = DriftReport(plan_only=[], state_only=["aws_instance.orphan"], common=[])
+        report = DriftReport(
+            plan_only=[], state_only=["aws_instance.orphan"], common=[]
+        )
         assert report.has_drift is True
 
     def test_no_drift_when_identical(self):
@@ -239,6 +262,7 @@ class TestDriftReport:
 # ──────────────────────────────────────────────────────────────────────────── #
 # StateAnalyzer                                                                 #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestStateAnalyzer:
     def test_empty_plan_and_state_no_drift(self):
@@ -281,13 +305,13 @@ class TestStateAnalyzer:
     def test_mixed_resources(self):
         analyzer = StateAnalyzer()
         plan = _make_plan(
-            _plan_resource("aws_instance", "web"),    # in plan and state
-            _plan_resource("aws_instance", "new"),    # plan only (new resource)
+            _plan_resource("aws_instance", "web"),  # in plan and state
+            _plan_resource("aws_instance", "new"),  # plan only (new resource)
         )
         state = TerraformState(
             version=4,
             resources=[
-                StateResource("aws_instance", "web", "p"),    # in both
+                StateResource("aws_instance", "web", "p"),  # in both
                 StateResource("aws_s3_bucket", "old", "p"),  # state only (orphan)
             ],
         )

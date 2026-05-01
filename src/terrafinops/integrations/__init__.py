@@ -1,8 +1,8 @@
 """Cloud provider integrations."""
 
 from terrafinops.integrations.cost_explorer import (
-    CostExplorerClient,
     ActualSpend,
+    CostExplorerClient,
     SpendComparison,
 )
 from terrafinops.integrations.slack import SlackNotifier

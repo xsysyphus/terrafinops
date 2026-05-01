@@ -9,12 +9,11 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
-from rich import print as rprint
 
-from terrafinops.analysis.cost_calculator import CostEstimate, ResourceCost
-from terrafinops.analysis.risk_detector import RiskFinding, RiskLevel, RiskReport
+from terrafinops.analysis.cost_calculator import CostEstimate
+from terrafinops.analysis.risk_detector import RiskLevel, RiskReport
 from terrafinops.optimization.architecture_alternatives import ArchitectureAlternative
-from terrafinops.optimization.recommender import Recommendation, RecommendationReport
+from terrafinops.optimization.recommender import RecommendationReport
 from terrafinops.policy.opa_integration import PolicyResult
 
 console = Console()
@@ -40,7 +39,9 @@ def print_banner() -> None:
     banner.append("TerraFinOps Intelligence", style="bold cyan")
     banner.append(" (TFI)", style="dim")
     banner.append("\n")
-    banner.append("From Infrastructure-as-Code to Cost-Intelligence-as-Code", style="italic dim")
+    banner.append(
+        "From Infrastructure-as-Code to Cost-Intelligence-as-Code", style="italic dim"
+    )
     console.print(Panel(banner, border_style="cyan", padding=(0, 2)))
 
 
@@ -55,7 +56,9 @@ def print_cost_summary(estimate: CostEstimate) -> None:
         f"[bold]Resources costed:[/bold] {len(estimate.resource_costs)} "
         f"([yellow]{len(estimate.uncosted_resources)} uncosted[/yellow])"
     )
-    console.print(Panel(summary_text, title="Monthly Cost Summary", border_style="green"))
+    console.print(
+        Panel(summary_text, title="Monthly Cost Summary", border_style="green")
+    )
 
     # Resource breakdown table
     if estimate.resource_costs:
@@ -72,9 +75,9 @@ def print_cost_summary(estimate: CostEstimate) -> None:
         table.add_column("Confidence", justify="center")
 
         for rc in estimate.top_cost_drivers:
-            confidence_style = {
-                "high": "green", "medium": "yellow", "low": "red"
-            }.get(rc.confidence, "dim")
+            confidence_style = {"high": "green", "medium": "yellow", "low": "red"}.get(
+                rc.confidence, "dim"
+            )
 
             table.add_row(
                 rc.resource_name[:40],
@@ -138,9 +141,15 @@ def print_risk_summary(report: RiskReport) -> None:
         table.add_column("Issue", no_wrap=False)
         table.add_column("Waste/mo", justify="right")
 
-        for finding in sorted(report.findings, key=lambda f: f.risk_score, reverse=True):
+        for finding in sorted(
+            report.findings, key=lambda f: f.risk_score, reverse=True
+        ):
             level_str = f"[{LEVEL_COLORS[finding.level]}]{finding.level.value}[/{LEVEL_COLORS[finding.level]}]"
-            waste = f"[red]${finding.estimated_monthly_waste_usd:.0f}[/red]" if finding.estimated_monthly_waste_usd > 0 else "-"
+            waste = (
+                f"[red]${finding.estimated_monthly_waste_usd:.0f}[/red]"
+                if finding.estimated_monthly_waste_usd > 0
+                else "-"
+            )
             table.add_row(
                 level_str,
                 finding.rule_id,
@@ -162,7 +171,9 @@ def print_recommendations(report: RecommendationReport) -> None:
         f"[bold]Estimated Annual Savings:[/bold] "
         f"[green]${report.total_estimated_monthly_savings_usd * 12:,.2f}[/green]"
     )
-    console.print(Panel(savings_text, title="Savings Opportunity", border_style="green"))
+    console.print(
+        Panel(savings_text, title="Savings Opportunity", border_style="green")
+    )
 
     # Top recommendations
     for i, rec in enumerate(report.sorted_by_roi()[:10], 1):
@@ -190,7 +201,9 @@ def print_recommendations(report: RecommendationReport) -> None:
             )
 
 
-def print_architecture_alternatives(alternatives: list[ArchitectureAlternative]) -> None:
+def print_architecture_alternatives(
+    alternatives: list[ArchitectureAlternative],
+) -> None:
     if not alternatives:
         return
 
@@ -211,7 +224,13 @@ def print_architecture_alternatives(alternatives: list[ArchitectureAlternative])
             + "\n\n[bold]❌ When NOT to use:[/bold]\n"
             + "\n".join(f"  • {w}" for w in alt.when_not_to_use[:2])
         )
-        console.print(Panel(alt_text, title=f"[magenta]{alt.id}[/magenta] {alt.title}", border_style="magenta"))
+        console.print(
+            Panel(
+                alt_text,
+                title=f"[magenta]{alt.id}[/magenta] {alt.title}",
+                border_style="magenta",
+            )
+        )
 
 
 def print_policy_results(result: PolicyResult) -> None:
@@ -262,7 +281,9 @@ def print_carbon_report(report: Any) -> None:
         f"[dim]{report.equivalent_car_km_per_year:,.0f} km by car | "
         f"{equivalent_flights:.1f} transatlantic flights/year[/dim]"
     )
-    console.print(Panel(summary_text, title="Carbon Footprint Estimate", border_style="green"))
+    console.print(
+        Panel(summary_text, title="Carbon Footprint Estimate", border_style="green")
+    )
 
     if report.top_emitters:
         table = Table(title="Top Emitting Resources", box=box.ROUNDED, show_header=True)
@@ -318,8 +339,14 @@ def print_simulation_report(report: Any) -> None:
 
     for r in sorted(report.results, key=lambda x: x.delta_usd):
         delta_color = "green" if r.is_saving else "red"
-        impact = f"[green]-${r.annual_savings_usd:,.0f}[/green]" if r.is_saving else f"[red]+${abs(r.delta_usd) * 12:,.0f}[/red]"
-        effort_style = {"low": "green", "medium": "yellow", "high": "red"}.get(r.implementation_effort, "dim")
+        impact = (
+            f"[green]-${r.annual_savings_usd:,.0f}[/green]"
+            if r.is_saving
+            else f"[red]+${abs(r.delta_usd) * 12:,.0f}[/red]"
+        )
+        effort_style = {"low": "green", "medium": "yellow", "high": "red"}.get(
+            r.implementation_effort, "dim"
+        )
 
         table.add_row(
             r.scenario_name[:45],
@@ -344,4 +371,5 @@ def print_simulation_report(report: Any) -> None:
 def print_json_output(data: dict[str, Any]) -> None:
     """Output complete analysis as JSON."""
     import json
+
     print(json.dumps(data, indent=2, default=str))

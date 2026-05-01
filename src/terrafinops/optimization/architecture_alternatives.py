@@ -7,7 +7,6 @@ cost-effective architectural alternatives using AI-driven heuristics.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
 
 import structlog
 
@@ -41,7 +40,9 @@ class ArchitectureAdvisor:
     def __init__(self) -> None:
         self.logger = structlog.get_logger(__name__)
 
-    def suggest_alternatives(self, plan: TerraformPlan) -> list[ArchitectureAlternative]:
+    def suggest_alternatives(
+        self, plan: TerraformPlan
+    ) -> list[ArchitectureAlternative]:
         """Analyze plan and suggest architectural alternatives."""
         alternatives: list[ArchitectureAlternative] = []
         resource_types = {r.resource_type for r in plan.resources}
@@ -67,7 +68,9 @@ class ArchitectureAdvisor:
     ) -> ArchitectureAlternative | None:
         """Check if EC2+ALB pattern could be serverless."""
         ec2s = plan.get_resources_by_type("aws_instance")
-        albs = plan.get_resources_by_type("aws_lb") + plan.get_resources_by_type("aws_alb")
+        albs = plan.get_resources_by_type("aws_lb") + plan.get_resources_by_type(
+            "aws_alb"
+        )
 
         if not (ec2s and albs):
             return None
@@ -162,7 +165,13 @@ resource "aws_apigatewayv2_route" "default" {
             env = tags.get("Environment", tags.get("environment", "")).lower()
 
             # Only suggest for compatible engines and non-production
-            if engine in ("mysql", "postgres", "postgresql", "aurora-mysql", "aurora-postgresql"):
+            if engine in (
+                "mysql",
+                "postgres",
+                "postgresql",
+                "aurora-mysql",
+                "aurora-postgresql",
+            ):
                 if env not in ("prod", "production"):
                     return ArchitectureAlternative(
                         id="ALT-002",
@@ -241,9 +250,13 @@ resource "aws_rds_cluster_instance" "serverless" {
                     ),
                     estimated_monthly_savings_usd=20.0,
                     estimated_monthly_cost_usd=130.0,
-                    trade_offs=["Requires cluster replacement (brief downtime with failover)"],
+                    trade_offs=[
+                        "Requires cluster replacement (brief downtime with failover)"
+                    ],
                     when_to_use=["Any Redis or Memcached workload on r5/m5 instances"],
-                    when_not_to_use=["Windows-based applications (Graviton is Linux only)"],
+                    when_not_to_use=[
+                        "Windows-based applications (Graviton is Linux only)"
+                    ],
                     complexity="low",
                     tags=["elasticache", "graviton", "redis"],
                 )

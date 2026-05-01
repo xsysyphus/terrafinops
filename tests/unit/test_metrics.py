@@ -6,7 +6,6 @@ All record_* functions are no-ops if prometheus_client is unavailable.
 
 from __future__ import annotations
 
-import terrafinops.utils.metrics as metrics_module
 from terrafinops.utils.metrics import (
     _init_metrics,
     analysis_timer,
@@ -16,10 +15,10 @@ from terrafinops.utils.metrics import (
     record_ml_results,
 )
 
-
 # ──────────────────────────────────────────────────────────────────────────── #
 # Fake domain objects (duck-typed — no real imports needed)                     #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class _FakeEstimate:
     total_monthly_usd = 500.0
@@ -54,6 +53,7 @@ class _FakeAnomaly:
 # get_metrics_output                                                            #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestGetMetricsOutput:
     def test_returns_bytes_and_string(self):
         content, ct = get_metrics_output()
@@ -73,6 +73,7 @@ class TestGetMetricsOutput:
 # _init_metrics                                                                 #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestInitMetrics:
     def test_returns_bool(self):
         result = _init_metrics()
@@ -88,6 +89,7 @@ class TestInitMetrics:
 # ──────────────────────────────────────────────────────────────────────────── #
 # record_analysis                                                               #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestRecordAnalysis:
     def test_does_not_raise(self):
@@ -122,6 +124,7 @@ class TestRecordAnalysis:
 # record_ml_results                                                             #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestRecordMlResults:
     def test_empty_lists_do_not_raise(self):
         record_ml_results([], [])
@@ -137,6 +140,7 @@ class TestRecordMlResults:
 # record_carbon                                                                 #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestRecordCarbon:
     def test_does_not_raise(self):
         record_carbon(_FakeCarbonReport())
@@ -148,6 +152,7 @@ class TestRecordCarbon:
 # ──────────────────────────────────────────────────────────────────────────── #
 # analysis_timer                                                                #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestAnalysisTimer:
     def test_context_manager_does_not_raise(self):

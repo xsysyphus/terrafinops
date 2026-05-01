@@ -16,10 +16,10 @@ from terrafinops.integrations.aws import (
     get_rds_price,
 )
 
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def _make_price_item(price_usd: str) -> str:
     """Return a JSON PriceList item with a single OnDemand price dimension."""
@@ -59,6 +59,7 @@ def _mock_sts_client(account_id: str = "123456789012") -> MagicMock:
 # _region_to_pricing_name (pure function — no boto3)
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 class TestRegionToPricingName:
     def test_us_east_1(self):
         assert _region_to_pricing_name("us-east-1") == "US East (N. Virginia)"
@@ -93,11 +94,14 @@ class TestRegionToPricingName:
 # get_aws_pricing
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 class TestGetAwsPricing:
     def test_returns_list_with_parsed_items(self):
         mock_client = _mock_pricing_client("0.10")
         with patch("boto3.client", return_value=mock_client):
-            results = get_aws_pricing("AmazonEC2", [{"Field": "instanceType", "Value": "t3.micro"}])
+            results = get_aws_pricing(
+                "AmazonEC2", [{"Field": "instanceType", "Value": "t3.micro"}]
+            )
         assert isinstance(results, list)
         assert len(results) == 1
         assert "terms" in results[0]
@@ -111,6 +115,7 @@ class TestGetAwsPricing:
 
     def test_returns_empty_list_on_import_error(self):
         import builtins
+
         real_import = builtins.__import__
 
         def fake_import(name, *args, **kwargs):
@@ -144,6 +149,7 @@ class TestGetAwsPricing:
 # ─────────────────────────────────────────────────────────────────────────────
 # get_ec2_on_demand_price
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 class TestGetEc2OnDemandPrice:
     def test_returns_float_for_valid_instance(self):
@@ -186,6 +192,7 @@ class TestGetEc2OnDemandPrice:
 # get_rds_price
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 class TestGetRdsPrice:
     def test_returns_float_for_valid_instance(self):
         mock_client = _mock_pricing_client("0.082")
@@ -220,6 +227,7 @@ class TestGetRdsPrice:
 # check_aws_credentials
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 class TestCheckAwsCredentials:
     def test_returns_true_with_valid_credentials(self):
         mock_sts = _mock_sts_client()
@@ -229,6 +237,7 @@ class TestCheckAwsCredentials:
 
     def test_returns_false_on_no_credentials_error(self):
         from botocore.exceptions import NoCredentialsError
+
         mock_sts = MagicMock()
         mock_sts.get_caller_identity.side_effect = NoCredentialsError()
 
@@ -253,6 +262,7 @@ class TestCheckAwsCredentials:
 # ─────────────────────────────────────────────────────────────────────────────
 # get_account_id
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 class TestGetAccountId:
     def test_returns_account_id_string(self):

@@ -18,6 +18,7 @@ def cache(tmp_path):
 # Basic get/set/delete                                                          #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestPricingCacheBasics:
     def test_get_miss_returns_none(self, cache):
         result = cache.get("pricing", {"region": "us-east-1", "instance": "t3.micro"})
@@ -67,6 +68,7 @@ class TestPricingCacheBasics:
 # ──────────────────────────────────────────────────────────────────────────── #
 # TTL expiry                                                                    #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestPricingCacheTTL:
     def test_get_returns_none_after_ttl_expires(self, tmp_path):
@@ -136,6 +138,7 @@ class TestPricingCacheTTL:
 # Stats                                                                         #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestPricingCacheStats:
     def test_stats_returns_dict_with_keys(self, cache):
         stats = cache.stats()
@@ -158,10 +161,11 @@ class TestPricingCacheStats:
 # Initialisation                                                                #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestPricingCacheInit:
     def test_creates_parent_directories(self, tmp_path):
         nested = tmp_path / "a" / "b" / "c" / "cache.db"
-        cache = PricingCache(nested, ttl_seconds=3600)
+        PricingCache(nested, ttl_seconds=3600)
         assert nested.exists()
 
     def test_default_ttl_constant_is_24h(self):

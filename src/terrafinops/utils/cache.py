@@ -6,9 +6,10 @@ import hashlib
 import json
 import sqlite3
 import time
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Generator
+from typing import Any
 
 import structlog
 
@@ -71,7 +72,9 @@ class PricingCache:
         age = time.time() - row["created_at"]
         if age > row["ttl_seconds"]:
             self.delete(namespace, params)
-            logger.debug("cache_expired", namespace=namespace, age_hours=round(age / 3600, 1))
+            logger.debug(
+                "cache_expired", namespace=namespace, age_hours=round(age / 3600, 1)
+            )
             return None
 
         logger.debug("cache_hit", namespace=namespace)
@@ -116,6 +119,11 @@ class PricingCache:
             total = conn.execute("SELECT COUNT(*) FROM cache").fetchone()[0]
             now = int(time.time())
             expired = conn.execute(
-                "SELECT COUNT(*) FROM cache WHERE (? - created_at) > ttl_seconds", (now,)
+                "SELECT COUNT(*) FROM cache WHERE (? - created_at) > ttl_seconds",
+                (now,),
             ).fetchone()[0]
-        return {"total_entries": total, "expired_entries": expired, "db_path": str(self.db_path)}
+        return {
+            "total_entries": total,
+            "expired_entries": expired,
+            "db_path": str(self.db_path),
+        }

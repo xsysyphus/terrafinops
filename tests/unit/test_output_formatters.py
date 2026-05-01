@@ -13,16 +13,17 @@ import pytest
 
 import terrafinops.cli.output_formatters as fmt
 
-
 # ──────────────────────────────────────────────────────────────────────────── #
 # Fixtures                                                                      #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 @pytest.fixture(autouse=True)
 def capture_console(monkeypatch):
     """Replace the module-level Rich console with a no-color StringIO console."""
     buf = io.StringIO()
     from rich.console import Console
+
     mock_console = Console(
         file=buf,
         force_terminal=True,
@@ -41,6 +42,7 @@ def _output(capture_console) -> str:
 # ──────────────────────────────────────────────────────────────────────────── #
 # Fake domain objects                                                           #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class _FakeResourceCost:
     resource_name = "web-server"
@@ -63,6 +65,7 @@ class _FakeCostEstimate:
 class _FakeRiskFinding:
     def __init__(self):
         from terrafinops.analysis.risk_detector import RiskCategory, RiskLevel
+
         self.level = RiskLevel.MEDIUM
         self.risk_score = 40
         self.rule_id = "RULE-001"
@@ -86,6 +89,7 @@ class _FakeRiskReport:
 class _FakeRecommendation:
     def __init__(self):
         from terrafinops.optimization.recommender import RecommendationPriority
+
         self.priority = RecommendationPriority.P2
         self.title = "Migrate to Graviton"
         self.description = "Use m6g for ~20% savings"
@@ -170,6 +174,7 @@ class _FakeSimulationReport:
 # ──────────────────────────────────────────────────────────────────────────── #
 # Tests                                                                         #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestPrintBanner:
     def test_outputs_product_name(self, capture_console):
@@ -273,6 +278,7 @@ class TestPrintJsonOutput:
 
     def test_serializes_non_json_types_via_default_str(self, capsys):
         from pathlib import Path
+
         data = {"path": Path("/tmp/test")}
         fmt.print_json_output(data)
         captured = capsys.readouterr()

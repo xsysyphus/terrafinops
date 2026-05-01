@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from terrafinops.core.graph import DependencyGraph
 from terrafinops.core.parser import TerraformPlan, TerraformResource
 
@@ -30,8 +28,12 @@ class TestDependencyGraph:
 
     def test_isolated_resources(self) -> None:
         plan = TerraformPlan()
-        plan.resources.append(TerraformResource("aws_instance", "a", {"instance_type": "t3.micro"}))
-        plan.resources.append(TerraformResource("aws_s3_bucket", "b", {"bucket": "my-bucket"}))
+        plan.resources.append(
+            TerraformResource("aws_instance", "a", {"instance_type": "t3.micro"})
+        )
+        plan.resources.append(
+            TerraformResource("aws_s3_bucket", "b", {"bucket": "my-bucket"})
+        )
 
         graph = DependencyGraph.from_plan(plan)
         isolated = graph.get_isolated_resources()

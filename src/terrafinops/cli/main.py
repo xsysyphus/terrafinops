@@ -72,7 +72,8 @@ def cli(ctx: click.Context, debug: bool, json_logs: bool) -> None:
 
 @cli.command()
 @click.option(
-    "--path", "-p",
+    "--path",
+    "-p",
     type=click.Path(exists=True, file_okay=False, dir_okay=True),
     help="Path to Terraform directory",
 )
@@ -95,12 +96,14 @@ def cli(ctx: click.Context, debug: bool, json_logs: bool) -> None:
     help="Cloud region for pricing lookup",
 )
 @click.option(
-    "--output", "-o",
+    "--output",
+    "-o",
     type=click.Path(),
     help="Output file path (JSON format)",
 )
 @click.option(
-    "--format", "-f",
+    "--format",
+    "-f",
     "output_format",
     default="table",
     type=click.Choice(["table", "json", "summary"]),
@@ -226,12 +229,16 @@ def analyze(
         matcher = PatternMatcher()
         patterns = matcher.analyze(plan)
         arch_score = matcher.score_architecture(plan)
-        progress.update(task5, description=f"✅ Pattern analysis: {len(patterns)} patterns")
+        progress.update(
+            task5, description=f"✅ Pattern analysis: {len(patterns)} patterns"
+        )
 
         # 6. Recommendations
         task6 = progress.add_task("Generating recommendations...", total=None)
         recommender = Recommender()
-        recommendations = recommender.generate(plan, risk_report, cost_estimate, patterns)
+        recommendations = recommender.generate(
+            plan, risk_report, cost_estimate, patterns
+        )
         progress.update(
             task6,
             description=f"✅ {len(recommendations.recommendations)} recommendations generated",
@@ -240,10 +247,14 @@ def analyze(
         # 7. Architecture alternatives
         alternatives = []
         if not no_alternatives:
-            task7 = progress.add_task("Evaluating architecture alternatives...", total=None)
+            task7 = progress.add_task(
+                "Evaluating architecture alternatives...", total=None
+            )
             advisor = ArchitectureAdvisor()
             alternatives = advisor.suggest_alternatives(plan)
-            progress.update(task7, description=f"✅ {len(alternatives)} alternatives found")
+            progress.update(
+                task7, description=f"✅ {len(alternatives)} alternatives found"
+            )
 
         # 8. Policy enforcement
         policy_result = None
@@ -258,6 +269,7 @@ def analyze(
         if carbon:
             task9 = progress.add_task("Estimating carbon footprint...", total=None)
             from terrafinops.analysis.carbon import CarbonFootprintEstimator
+
             estimator = CarbonFootprintEstimator()
             carbon_report = estimator.estimate(plan, region=region)
             progress.update(
@@ -268,8 +280,11 @@ def analyze(
         # 10. AWS Cost Explorer comparison (optional)
         spend_comparison = None
         if compare_actuals:
-            task10 = progress.add_task("Fetching AWS Cost Explorer actuals...", total=None)
+            task10 = progress.add_task(
+                "Fetching AWS Cost Explorer actuals...", total=None
+            )
             from terrafinops.integrations.cost_explorer import CostExplorerClient
+
             ce_client = CostExplorerClient(region=region)
             spend_comparison = ce_client.compare_with_estimate(cost_estimate)
             progress.update(task10, description="✅ AWS actuals fetched")
@@ -279,6 +294,7 @@ def analyze(
         if state_file:
             task11 = progress.add_task("Analyzing state drift...", total=None)
             from terrafinops.core.state_parser import StateAnalyzer, StateParser
+
             state = StateParser().parse_file(Path(state_file))
             drift_report = StateAnalyzer().compare(plan, state)
             drift_label = "drift detected" if drift_report.has_drift else "no drift"
@@ -335,10 +351,12 @@ def analyze(
         if drift_report:
             console.print("\n[bold cyan]Terraform State Drift[/bold cyan]")
             if drift_report.has_drift:
-                console.print(f"  [yellow]⚠ Drift detected[/yellow] — "
-                              f"{len(drift_report.plan_only)} to create, "
-                              f"{len(drift_report.state_only)} orphaned, "
-                              f"{len(drift_report.common)} in sync")
+                console.print(
+                    f"  [yellow]⚠ Drift detected[/yellow] — "
+                    f"{len(drift_report.plan_only)} to create, "
+                    f"{len(drift_report.state_only)} orphaned, "
+                    f"{len(drift_report.common)} in sync"
+                )
                 for r in drift_report.plan_only:
                     console.print(f"    [green]+[/green] {r}")
                 for r in drift_report.state_only:
@@ -355,6 +373,7 @@ def analyze(
     # Slack notification (optional)
     if slack_webhook:
         from terrafinops.integrations.slack import SlackNotifier
+
         notifier = SlackNotifier(slack_webhook)
         notifier.send_analysis_summary(cost_estimate, risk_report, recommendations)
 
@@ -398,16 +417,20 @@ def check(path: str, fail_on: str, required_tags: tuple[str, ...]) -> None:
 
     level_order = [RiskLevel.CRITICAL, RiskLevel.HIGH, RiskLevel.MEDIUM, RiskLevel.LOW]
     threshold_idx = next(
-        (i for i, l in enumerate(level_order) if l.value == fail_on), 0
+        (i for i, lvl in enumerate(level_order) if lvl.value == fail_on), 0
     )
-    threshold_levels = {l.value for l in level_order[:threshold_idx + 1]}
+    threshold_levels = {lvl.value for lvl in level_order[: threshold_idx + 1]}
 
     blocking = [f for f in risk_report.findings if f.level.value in threshold_levels]
 
     if blocking:
-        console.print(f"\n[red]❌ FAILED[/red] — {len(blocking)} finding(s) at {fail_on} or above:\n")
+        console.print(
+            f"\n[red]❌ FAILED[/red] — {len(blocking)} finding(s) at {fail_on} or above:\n"
+        )
         for f in blocking:
-            console.print(f"  [{LEVEL_COLORS.get(f.level, 'red')}]{f.level.value}[/] {f.rule_id} | {f.resource_id} — {f.title}")
+            console.print(
+                f"  [{LEVEL_COLORS.get(f.level, 'red')}]{f.level.value}[/] {f.rule_id} | {f.resource_id} — {f.title}"
+            )
         sys.exit(1)
     else:
         console.print(f"[green]✅ PASSED[/green] — No findings at {fail_on} or above")
@@ -415,7 +438,8 @@ def check(path: str, fail_on: str, required_tags: tuple[str, ...]) -> None:
 
 @cli.command()
 @click.option(
-    "--path", "-p",
+    "--path",
+    "-p",
     required=True,
     type=click.Path(exists=True, file_okay=False, dir_okay=True),
     help="Path to Terraform directory",
@@ -428,19 +452,22 @@ def check(path: str, fail_on: str, required_tags: tuple[str, ...]) -> None:
 )
 @click.option(
     "--scenario",
-    type=click.Choice([
-        "traffic_growth_2x",
-        "traffic_growth_3x",
-        "migrate_graviton",
-        "rightsize_all",
-        "enable_savings_plans",
-        "migrate_gp2_to_gp3",
-        "spot_non_prod",
-    ]),
+    type=click.Choice(
+        [
+            "traffic_growth_2x",
+            "traffic_growth_3x",
+            "migrate_graviton",
+            "rightsize_all",
+            "enable_savings_plans",
+            "migrate_gp2_to_gp3",
+            "spot_non_prod",
+        ]
+    ),
     help="Run a specific scenario (default: all)",
 )
 @click.option(
-    "--output", "-o",
+    "--output",
+    "-o",
     type=click.Path(),
     help="Save simulation results to JSON file",
 )
@@ -509,6 +536,7 @@ def simulate(path: str, region: str, scenario: str | None, output: str | None) -
             console.print(f"\n[green]✅ Saved to:[/green] {output}")
     elif result:
         from rich.table import Table
+
         t = Table(show_header=True, header_style="bold cyan")
         t.add_column("Field")
         t.add_column("Value")
@@ -516,9 +544,14 @@ def simulate(path: str, region: str, scenario: str | None, output: str | None) -
         t.add_row("Baseline", f"${result.baseline_monthly_usd:,.2f}/month")
         t.add_row("Projected", f"${result.projected_monthly_usd:,.2f}/month")
         delta_color = "green" if result.is_saving else "red"
-        t.add_row("Delta", f"[{delta_color}]{result.delta_usd:+,.2f} ({result.delta_pct:+.1f}%)[/{delta_color}]")
+        t.add_row(
+            "Delta",
+            f"[{delta_color}]{result.delta_usd:+,.2f} ({result.delta_pct:+.1f}%)[/{delta_color}]",
+        )
         if result.is_saving:
-            t.add_row("Annual Savings", f"[green]${result.annual_savings_usd:,.2f}[/green]")
+            t.add_row(
+                "Annual Savings", f"[green]${result.annual_savings_usd:,.2f}[/green]"
+            )
         t.add_row("Effort", result.implementation_effort)
         console.print(t)
         console.print("\n[bold]Assumptions:[/bold]")
@@ -528,13 +561,19 @@ def simulate(path: str, region: str, scenario: str | None, output: str | None) -
 
 @cli.command()
 @click.option("--input", "-i", required=True, type=click.Path(exists=True))
-@click.option("--format", "output_format", default="table",
-              type=click.Choice(["table", "json", "markdown"]))
+@click.option(
+    "--format",
+    "output_format",
+    default="table",
+    type=click.Choice(["table", "json", "markdown"]),
+)
 def report(input: str, output_format: str) -> None:
     """Display a previously generated analysis report."""
     with open(input) as f:
         data = json.load(f)
-    console.print(f"[dim]Report generated: {data.get('metadata', {}).get('generated_at', 'unknown')}[/dim]")
+    console.print(
+        f"[dim]Report generated: {data.get('metadata', {}).get('generated_at', 'unknown')}[/dim]"
+    )
     console.print_json(json.dumps(data, indent=2))
 
 

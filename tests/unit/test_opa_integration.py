@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from terrafinops.core.parser import TerraformPlan, TerraformResource
 from terrafinops.policy.opa_integration import (
     PolicyEngine,
@@ -11,10 +9,10 @@ from terrafinops.policy.opa_integration import (
     PolicyViolation,
 )
 
-
 # ──────────────────────────────────────────────────────────────────────────── #
 # Helpers                                                                       #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 def _resource(
     resource_type: str,
@@ -41,6 +39,7 @@ FULL_TAGS = {"Environment": "dev", "Project": "myapp", "Owner": "team"}
 # ──────────────────────────────────────────────────────────────────────────── #
 # PolicyResult dataclass                                                        #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestPolicyResult:
     def test_defaults_to_passed_with_no_violations(self):
@@ -80,6 +79,7 @@ class TestPolicyResult:
 # Empty plan                                                                    #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestPolicyEngineEmptyPlan:
     def test_empty_plan_passes_all_policies(self):
         engine = PolicyEngine()
@@ -103,6 +103,7 @@ class TestPolicyEngineEmptyPlan:
 # no_public_rds policy                                                          #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestNoPublicRdsPolicy:
     def test_public_rds_triggers_deny(self):
         engine = PolicyEngine()
@@ -113,12 +114,16 @@ class TestNoPublicRdsPolicy:
 
     def test_private_rds_passes_no_public_rule(self):
         engine = PolicyEngine()
-        rds = _resource("aws_db_instance", "mydb", {
-            "publicly_accessible": False,
-            "storage_encrypted": True,
-            "deletion_protection": True,
-            "tags": FULL_TAGS,
-        })
+        rds = _resource(
+            "aws_db_instance",
+            "mydb",
+            {
+                "publicly_accessible": False,
+                "storage_encrypted": True,
+                "deletion_protection": True,
+                "tags": FULL_TAGS,
+            },
+        )
         result = engine.evaluate(_plan(rds), enabled_policies=["no_public_rds"])
         assert result.deny_count == 0
 
@@ -133,6 +138,7 @@ class TestNoPublicRdsPolicy:
 # mandatory_tags policy                                                         #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestMandatoryTagsPolicy:
     def test_missing_tags_triggers_warn(self):
         engine = PolicyEngine()
@@ -143,19 +149,27 @@ class TestMandatoryTagsPolicy:
 
     def test_all_required_tags_present_no_violation(self):
         engine = PolicyEngine()
-        ec2 = _resource("aws_instance", "web", {
-            "instance_type": "t3.micro",
-            "tags": FULL_TAGS,
-        })
+        ec2 = _resource(
+            "aws_instance",
+            "web",
+            {
+                "instance_type": "t3.micro",
+                "tags": FULL_TAGS,
+            },
+        )
         result = engine.evaluate(_plan(ec2), enabled_policies=["mandatory_tags"])
         assert all(v.rule_name != "mandatory_tags" for v in result.violations)
 
     def test_partial_tags_triggers_warn(self):
         engine = PolicyEngine()
         # Only "Environment" tag — missing "Project" and "Owner"
-        ec2 = _resource("aws_instance", "web", {
-            "tags": {"Environment": "dev"},
-        })
+        ec2 = _resource(
+            "aws_instance",
+            "web",
+            {
+                "tags": {"Environment": "dev"},
+            },
+        )
         result = engine.evaluate(_plan(ec2), enabled_policies=["mandatory_tags"])
         assert any(v.rule_name == "mandatory_tags" for v in result.violations)
 
@@ -163,6 +177,7 @@ class TestMandatoryTagsPolicy:
 # ──────────────────────────────────────────────────────────────────────────── #
 # encrypted_storage policy                                                      #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestEncryptedStoragePolicy:
     def test_unencrypted_rds_triggers_warn(self):
@@ -194,37 +209,57 @@ class TestEncryptedStoragePolicy:
 # deletion_protection_prod policy                                               #
 # ──────────────────────────────────────────────────────────────────────────── #
 
+
 class TestDeletionProtectionPolicy:
     def test_prod_rds_without_deletion_protection_triggers_deny(self):
         engine = PolicyEngine()
-        rds = _resource("aws_db_instance", "proddb", {
-            "tags": {"Environment": "prod", "Project": "myapp", "Owner": "team"},
-            "deletion_protection": False,
-        })
-        result = engine.evaluate(_plan(rds), enabled_policies=["deletion_protection_prod"])
+        rds = _resource(
+            "aws_db_instance",
+            "proddb",
+            {
+                "tags": {"Environment": "prod", "Project": "myapp", "Owner": "team"},
+                "deletion_protection": False,
+            },
+        )
+        result = engine.evaluate(
+            _plan(rds), enabled_policies=["deletion_protection_prod"]
+        )
         assert any(v.rule_name == "deletion_protection_prod" for v in result.violations)
 
     def test_prod_rds_with_deletion_protection_passes(self):
         engine = PolicyEngine()
-        rds = _resource("aws_db_instance", "proddb", {
-            "tags": {"Environment": "prod", "Project": "myapp", "Owner": "team"},
-            "deletion_protection": True,
-        })
-        result = engine.evaluate(_plan(rds), enabled_policies=["deletion_protection_prod"])
+        rds = _resource(
+            "aws_db_instance",
+            "proddb",
+            {
+                "tags": {"Environment": "prod", "Project": "myapp", "Owner": "team"},
+                "deletion_protection": True,
+            },
+        )
+        result = engine.evaluate(
+            _plan(rds), enabled_policies=["deletion_protection_prod"]
+        )
         assert all(v.rule_name != "deletion_protection_prod" for v in result.violations)
 
     def test_non_prod_rds_without_deletion_protection_passes(self):
         engine = PolicyEngine()
-        rds = _resource("aws_db_instance", "devdb", {
-            "tags": {"Environment": "dev", "Project": "myapp", "Owner": "team"},
-        })
-        result = engine.evaluate(_plan(rds), enabled_policies=["deletion_protection_prod"])
+        rds = _resource(
+            "aws_db_instance",
+            "devdb",
+            {
+                "tags": {"Environment": "dev", "Project": "myapp", "Owner": "team"},
+            },
+        )
+        result = engine.evaluate(
+            _plan(rds), enabled_policies=["deletion_protection_prod"]
+        )
         assert all(v.rule_name != "deletion_protection_prod" for v in result.violations)
 
 
 # ──────────────────────────────────────────────────────────────────────────── #
 # enabled_policies filter                                                       #
 # ──────────────────────────────────────────────────────────────────────────── #
+
 
 class TestEnabledPoliciesFilter:
     def test_filter_runs_only_specified_policies(self):
