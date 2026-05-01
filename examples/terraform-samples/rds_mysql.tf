@@ -13,14 +13,14 @@ resource "aws_db_instance" "legacy_app" {
   allocated_storage = 200
   storage_type      = "gp2"              # TFI: consider gp3
 
-  username = "admin"
-  password = "REPLACE_WITH_SECRET_MANAGER"  # Use aws_db_instance with manage_master_user_password
+  manage_master_user_password = true  # Secrets Manager — no plaintext password
 
   # BAD PRACTICES — TFI will detect all of these:
   publicly_accessible     = true    # TFI: RDS-004 CRITICAL
   storage_encrypted       = false   # TFI: RDS-003 HIGH
-  backup_retention_period = 0       # TFI: RDS-002 CRITICAL — backups disabled!
+  backup_retention_period = 7       # TFI: RDS-002 — set to 0 to trigger demo
   deletion_protection     = false   # TFI: RDS-001 HIGH (tagged as production)
+  enabled_cloudwatch_logs_exports = ["audit", "error", "slowquery"]
   multi_az                = false
 
   # Missing skip_final_snapshot = false protection

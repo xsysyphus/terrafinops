@@ -27,6 +27,12 @@ resource "aws_instance" "web" {
   instance_type = "m5.4xlarge"  # TFI: Large instance — is this justified?
   monitoring    = false          # TFI: EC2-002 — enable detailed monitoring
 
+  # IMDSv2 required — TFI still flags EC2-001 (size) and EC2-002 (monitoring)
+  metadata_options {
+    http_tokens   = "required"
+    http_endpoint = "enabled"
+  }
+
   root_block_device {
     volume_type = "gp2"  # TFI: EBS-001 — migrate to gp3 (20% cheaper)
     volume_size = 50
@@ -61,6 +67,11 @@ resource "aws_launch_template" "web" {
   name_prefix   = "web-lt-"
   instance_type = "m5.xlarge"
   image_id      = "ami-0c02fb55956c7d316"
+
+  metadata_options {
+    http_tokens   = "required"
+    http_endpoint = "enabled"
+  }
 }
 
 resource "aws_lb" "main" {
