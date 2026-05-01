@@ -166,7 +166,7 @@ class SlackNotifier:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected
+            with urllib.request.urlopen(req, timeout=10) as resp:  # nosec B310  # noqa: S310  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected
                 success = resp.status == 200
                 if success:
                     logger.info("slack_message_sent")

@@ -214,8 +214,8 @@ class TerraformParser:
                 for resource_name, config in resources.items():
                     normalized = self._normalize_config(config)
                     resource = TerraformResource(
-                        resource_type=resource_type,
-                        resource_name=resource_name,
+                        resource_type=self._strip_ident(resource_type),
+                        resource_name=self._strip_ident(resource_name),
                         config=normalized,
                         file_path=str(file_path),
                     )
@@ -229,7 +229,9 @@ class TerraformParser:
         # Parse variable blocks
         for var_block in data.get("variable", []):
             for var_name, var_config in var_block.items():
-                plan.variables[var_name] = self._normalize_config(var_config)
+                plan.variables[self._strip_ident(var_name)] = self._normalize_config(
+                    var_config
+                )
 
         # Parse locals
         for locals_block in data.get("locals", []):
@@ -238,15 +240,17 @@ class TerraformParser:
         # Parse outputs
         for output_block in data.get("output", []):
             for output_name, output_config in output_block.items():
-                plan.outputs[output_name] = self._normalize_config(output_config)
+                plan.outputs[self._strip_ident(output_name)] = self._normalize_config(
+                    output_config
+                )
 
         # Parse data sources
         for data_block in data.get("data", []):
             for data_type, data_sources in data_block.items():
                 for data_name, config in data_sources.items():
                     resource = TerraformResource(
-                        resource_type=data_type,
-                        resource_name=data_name,
+                        resource_type=self._strip_ident(data_type),
+                        resource_name=self._strip_ident(data_name),
                         config=self._normalize_config(config),
                         file_path=str(file_path),
                     )
@@ -255,9 +259,24 @@ class TerraformParser:
         # Parse provider configs
         for provider_block in data.get("provider", []):
             for provider_name, provider_config in provider_block.items():
-                plan.provider_configs[provider_name] = self._normalize_config(
-                    provider_config
+                plan.provider_configs[self._strip_ident(provider_name)] = (
+                    self._normalize_config(provider_config)
                 )
+
+    @staticmethod
+    def _strip_ident(value: str) -> str:
+        """Strip surrounding double-quotes from HCL identifiers.
+
+        Some python-hcl2 versions return '"name"' instead of 'name'.
+        """
+        if (
+            isinstance(value, str)
+            and len(value) >= 2
+            and value[0] == '"'
+            and value[-1] == '"'
+        ):
+            return value[1:-1]
+        return value
 
     def _normalize_config(self, config: Any) -> dict[str, Any]:
         """Normalize HCL2 parsed config (handles list-wrapped dicts)."""

@@ -1,6 +1,6 @@
 """Tests for the TerraFinOps Intelligence CLI (Click + Rich).
 
-Uses CliRunner(mix_stderr=False) so result.output captures only stdout.
+Uses CliRunner for testing Click commands.
 A tmp_path tf_dir fixture provides valid .tf files for commands that need
 a real directory path.
 """
@@ -21,7 +21,7 @@ from terrafinops.cli.main import cli
 
 @pytest.fixture
 def runner():
-    return CliRunner(mix_stderr=False)
+    return CliRunner()
 
 
 @pytest.fixture

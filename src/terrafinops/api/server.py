@@ -541,7 +541,7 @@ async def dashboard(request: Request) -> HTMLResponse:
     return render_dashboard()
 
 
-def start_server(host: str = "0.0.0.0", port: int = 8080) -> None:
+def start_server(host: str = "0.0.0.0", port: int = 8080) -> None:  # nosec B104
     """Start the API server."""
     import uvicorn
 
