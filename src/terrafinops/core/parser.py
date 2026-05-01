@@ -265,28 +265,39 @@ class TerraformParser:
 
     @staticmethod
     def _strip_ident(value: str) -> str:
-        """Strip surrounding double-quotes from HCL identifiers.
+        """Strip surrounding double-quotes from an HCL identifier or string value.
 
         Some python-hcl2 versions return '"name"' instead of 'name'.
         """
-        if (
-            isinstance(value, str)
-            and len(value) >= 2
-            and value[0] == '"'
-            and value[-1] == '"'
-        ):
+        if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
             return value[1:-1]
         return value
 
+    def _strip_value(self, value: Any) -> Any:
+        """Recursively strip surrounding quotes from string values in config.
+
+        Needed because some python-hcl2 versions quote all string scalars.
+        """
+        if isinstance(value, str):
+            return self._strip_ident(value)
+        if isinstance(value, dict):
+            return {k: self._strip_value(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._strip_value(item) for item in value]
+        return value
+
     def _normalize_config(self, config: Any) -> dict[str, Any]:
-        """Normalize HCL2 parsed config (handles list-wrapped dicts)."""
+        """Normalize HCL2 parsed config (handles list-wrapped dicts and quoted values)."""
         if isinstance(config, list):
             if len(config) == 1 and isinstance(config[0], dict):
-                return config[0]
+                raw = config[0]
+            else:
+                return {}
+        elif isinstance(config, dict):
+            raw = config
+        else:
             return {}
-        if isinstance(config, dict):
-            return config
-        return {}
+        return {k: self._strip_value(v) for k, v in raw.items()}
 
     def _parse_module_resources(
         self, module: dict[str, Any], plan: TerraformPlan, prefix: str

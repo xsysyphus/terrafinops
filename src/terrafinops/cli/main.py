@@ -47,7 +47,7 @@ from terrafinops.utils.logging import configure_logging
 err_console = Console(stderr=True)
 
 
-@click.group()
+@click.group(invoke_without_command=True)
 @click.version_option(version=__version__, prog_name="tfi")
 @click.option("--debug", is_flag=True, help="Enable debug logging")
 @click.option("--json-logs", is_flag=True, help="Output logs as JSON")
@@ -68,6 +68,8 @@ def cli(ctx: click.Context, debug: bool, json_logs: bool) -> None:
     """
     ctx.ensure_object(dict)
     configure_logging(level="DEBUG" if debug else "INFO", json_output=json_logs)
+    if ctx.invoked_subcommand is None:
+        click.echo(ctx.get_help())
 
 
 @cli.command()
