@@ -107,7 +107,11 @@ resource "aws_s3_bucket" "data" {
 
         ec2s = plan.get_resources_by_type("aws_instance")
         assert len(ec2s) == 1
-        assert ec2s[0].get("instance_type") == "t3.micro"
+        instance_type = ec2s[0].get("instance_type")
+        # hcl2 parser wraps scalar values in lists
+        if isinstance(instance_type, list):
+            instance_type = instance_type[0]
+        assert instance_type == "t3.micro"
 
         tags = plan.get_tags(ec2s[0])
         assert tags.get("Environment") == "test"

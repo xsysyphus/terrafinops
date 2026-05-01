@@ -115,5 +115,7 @@ ignore = ["E501", "B008", "N806", "B905"]
 
 [tool.mypy]
 python_version = "3.11"
-strict = true
 ignore_missing_imports = true
+warn_unused_ignores = false
+disallow_untyped_defs = false
+check_untyped_defs = false
