@@ -66,10 +66,10 @@ docs = [
 tfi = "terrafinops.cli.main:cli"
 
 [project.urls]
-Homepage = "https://github.com/xsysyphus/terrafinops-intelligence"
+Homepage = "https://github.com/xsysyphus/terrafinops"
 Documentation = "https://terrafinops.readthedocs.io"
-Repository = "https://github.com/xsysyphus/terrafinops-intelligence"
-"Bug Tracker" = "https://github.com/xsysyphus/terrafinops-intelligence/issues"
+Repository = "https://github.com/xsysyphus/terrafinops"
+"Bug Tracker" = "https://github.com/xsysyphus/terrafinops/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/terrafinops"]

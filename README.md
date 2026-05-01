@@ -3,9 +3,9 @@
 > **AI-Powered Terraform Cost Governance Engine**
 > *From Infrastructure-as-Code to Cost-Intelligence-as-Code*
 
-[![CI](https://github.com/xsysyphus/terrafinops-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/xsysyphus/terrafinops-intelligence/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-87%25-brightgreen.svg)](https://github.com/xsysyphus/terrafinops-intelligence)
-[![Tests](https://img.shields.io/badge/tests-374%20passing-brightgreen.svg)](https://github.com/xsysyphus/terrafinops-intelligence)
+[![CI](https://github.com/xsysyphus/terrafinops/actions/workflows/ci.yml/badge.svg)](https://github.com/xsysyphus/terrafinops/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-87%25-brightgreen.svg)](https://github.com/xsysyphus/terrafinops)
+[![Tests](https://img.shields.io/badge/tests-374%20passing-brightgreen.svg)](https://github.com/xsysyphus/terrafinops)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-green.svg)](https://opensource.org/licenses/Apache-2.0)
 [![PyPI](https://img.shields.io/pypi/v/terrafinops.svg)](https://pypi.org/project/terrafinops/)
@@ -105,7 +105,7 @@ tfi analyze --path ./terraform
 
 ```bash
 docker run --rm -v $(pwd)/terraform:/terraform:ro \
-  ghcr.io/xsysyphus/terrafinops-intelligence:latest \
+  ghcr.io/xsysyphus/terrafinops:latest \
   tfi analyze --path /terraform
 ```
 
